@@ -1,0 +1,163 @@
+# Architecture: one Python app on Vercel
+
+Decided on 19 Dec 2026 at 12:15. It builds the scope set in `CLAUDE.md` ("Decided at 10:45"): the AI desk, the Monday board and the sales box.
+
+## The choice
+
+We compared three options. All three use the same Python "brain" file and the same 2 Claude calls.
+
+| | A. Next.js + Vercel | **B. FastAPI + HTML on Vercel (chosen)** | C. Streamlit Cloud |
+|---|---|---|---|
+| Languages | Python + TypeScript | Python only | Python only |
+| Look | most polished | clean (Pico.css) | looks like a dashboard |
+| Host | Vercel (tested) | Vercel (official FastAPI support, 500 MB Python bundle) | new account; idle apps go to sleep |
+| Risk | Next.js traps | HTML written by hand | weaker "creativity" score; judges may land on a wake-up screen |
+
+We chose **B**:
+- It uses one language, and our data analysis is already in Python.
+- Vercel already works for us (prep smoke test).
+- Judges get small Python files they can read.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    subgraph Laptop["On our laptop (once)"]
+        D["data/<br/>48 MB, Paris + Lyon<br/>(git-ignored)"] --> BB["scripts/build_brain.py"]
+        BB --> J["brain/brain.json<br/>~5 MB, committed"]
+    end
+
+    subgraph Vercel["On Vercel (live)"]
+        APP["app.py<br/>FastAPI + HTML pages"]
+        BR["brain.py<br/>plain lookups, no AI"]
+        AI["ai.py<br/>2 Claude calls"]
+        APP --> BR
+        APP --> AI
+    end
+
+    J --> BR
+    U["Desk agent /<br/>dispatcher"] -->|"email"| APP
+    APP -->|"customer, machine, contract,<br/>top-3 parts, technician,<br/>French draft"| U
+    U -->|"Approve<br/>(recorded, nothing sent)"| APP
+```
+
+Only two steps use AI. Everything else is a lookup a judge can check by hand. There is no database: approvals and hand-offs stay in the browser (localStorage), labelled "recorded (demo)". Nothing is really sent.
+
+## Files
+
+| File | What it does | Owner |
+|---|---|---|
+| `scripts/load.py` | The organisers' helpers `load_csv`, `iter_jsonl` and `parse_french_number`, copied from `data-room/examples/load_data.py` (credited) | A |
+| `scripts/build_brain.py` | Builds `brain/brain.json` and prints the check figures (see "Checks") | A |
+| `brain/brain.json` | Derived data only. Committed so Vercel has it; `data/` stays ignored | A |
+| `brain.py` | Loads the JSON once when the server starts, then answers lookups | A |
+| `ai.py` | The 2 Claude calls: `read_email()` and `draft_reply()` | A |
+| `app.py` | FastAPI routes: `GET /`, `GET /board`, `POST /api/triage`, `POST /api/approve` | B |
+| `templates/` | `base.html`, `desk.html`, `board.html`: Jinja pages, Pico.css from a CDN | B |
+| `requirements.txt` | `fastapi`, `jinja2`, `anthropic`. No pandas when the app runs, so it starts faster | B |
+| `vercel.json` | Lets a request run up to 60 s (`maxDuration`) | B |
+
+## What the brain holds (`brain/brain.json`)
+
+- **Customers.** Paris `CLI-…` and Lyon `411LY…`, with SIRET spaces removed, plus an index from each customer's email address to its id.
+- **Machines per customer.** Type, brand, model, refrigerant, charge, contract, last leak check. `parc` is the source of truth for the contract.
+- **Contracts.** Tier (Essentiel / Confort / Premium) and how it renews.
+- **Part stats.** For each fault + brand + machine type: the 5 parts most used in past repairs, with counts. If there is no match, it falls back to fault + type, then to the fault alone. Built from the visit histories and `pieces_utilisees`.
+- **Fault codes.** Each code with typical customer wording, taken from past `symptome_client`. Claude gets this list.
+- **Parts, stock and people.**
+  - parts catalogue;
+  - warehouse stock (Gennevilliers, Vénissieux);
+  - van stock per technician;
+  - technicians (id, name, agency);
+  - roster for 1–5 Dec.
+- **Board.** The 190 jobs planned for 1–5 Dec. Each of the 43 jobs waiting for a part gets one way to fix it today: its own warehouse, a colleague's van (with the technician's name), or "order now".
+- **Sales flags** on this week's jobs: leak check due without a contract, 6 or more breakdowns without a contract, R404A, renewal due.
+- **Inbox.** Customer emails to `sav@` and `sav-lyon@` from the last 2 weeks of November. This includes the demo email of 26 Nov at 20:45.
+
+## One email, step by step (`POST /api/triage`)
+
+1. **Find the customer** (`brain.find_customer`). Try the sender's email address first, then the restaurant name in the subject (for example "panne Le Petit Le Royal Sud 23"), then the name Claude reads in step 2.
+2. **Read the email** (`ai.read_email`). Claude returns structured JSON: `machine_id`, `fault_code`, `urgency` (P1–P3), `customer_name` and `reason`. If the machine is not one of this customer's machines, we drop it and the person picks the machine.
+3. **Suggest parts** (`brain.suggest_parts`). The top 3, each with how many past repairs used it.
+4. **Find the part and the technician** (`brain.where_is`, `brain.pick_technician`). We try these in order:
+   1. a technician from that agency, working that day, whose van holds the part;
+   2. otherwise, pick it up at the warehouse;
+   3. otherwise, "order now".
+5. **Contract terms** (`brain.contract_terms`). What the customer pays under the tier rules in `conditions_contrats_2026.md`:
+   - Essentiel: labour and parts are billed;
+   - Confort: parts are billed;
+   - Premium: nothing is billed;
+   - travel and leak checks are always included under a contract.
+6. **Draft the reply** (`ai.draft_reply`). Claude writes the French reply.
+7. **A person approves.** The page shows a pre-filled request card and an editable reply. **Approve** calls `/api/approve`, which logs it and marks it approved. Nothing is sent.
+
+## The two Claude calls (`ai.py`)
+
+- **Model and SDK.** The `anthropic` Python SDK with model `claude-opus-5-5`. `read_email` uses structured output: `client.messages.parse()` with a Pydantic model.
+- **Effort.** `medium` for `read_email`, because picking the right machine is where keyword matching fails. `low` for `draft_reply`.
+- **Checks on every reply.** We check `stop_reason` before reading the content. The server-side refusal fallback is on (`fallbacks: "default"`).
+- **Logging.** Every request and response is logged to stdout, so demo failures show up in the Vercel logs.
+- **API key.** `ANTHROPIC_API_KEY` lives in `.env` on our laptops and in the Vercel project settings. It is never committed.
+
+## Screen rules (from the organisers' skills)
+
+- **French on screen.** Desk agents and dispatchers work in French.
+- **No raw codes on their own.**
+  - Show "Sonde de régulation, dans le camion de Maxime Dupuis", not `SONDE-UNI-100`.
+  - Show "à commander", not `piece_a_commander`.
+  - A code can appear small, next to the plain words.
+- **One main action per screen.** No dead buttons and no fake loading spinners. Every number comes from the dataset.
+- **Mobile.** Check every page at 390 px wide: no sideways scrolling.
+
+## Data traps
+
+- **Lyon file format.** The Lyon files use `;`, are encoded `utf-8-sig`, write numbers the French way (`1 140,00`) and mix `dd/mm/yy` with `dd/mm/yyyy`.
+- **Lyon technician ids.** Lyon names technicians by initials, and two people can share the same initials. Vans and the roster use the employee id (`E048`).
+- **SIRET.** Some SIRET numbers contain spaces. Remove them before matching.
+- **Attachments.** Email attachments are file names only; we never have the file itself.
+
+## Run locally
+
+```bash
+python scripts/build_brain.py        # needs data/; writes brain/brain.json
+uv venv && uv pip install -r requirements.txt
+cp .env.example .env                 # then fill in ANTHROPIC_API_KEY
+uvicorn app:app --reload
+```
+
+## Deploy
+
+1. On vercel.com: **Add New Project**, then import `abdelaziz-lounes/kaoly-hackathon`. Vercel detects FastAPI from `requirements.txt` and `app.py`.
+2. Add the environment variable `ANTHROPIC_API_KEY`, then click **Deploy**. From then on, every push to `main` goes live.
+3. Put the live URL at the top of `README.md`.
+
+Fallback: `npx vercel --prod`.
+
+## Timeline (A = data + AI, B = pages + deploy)
+
+| Time | A | B |
+|---|---|---|
+| 12:45–13:15 | `load.py`, customers and machines in the brain | `app.py` skeleton that shows real counts from the brain, **live on Vercel** |
+| 13:15–14:00 | Rest of the brain + check figures | Desk page: inbox list, paste box, result card, Approve |
+| 14:00–14:45 | `ai.py` + `/api/triage`: **the 26 Nov email works live** | Board page (lookups only, one click per hand-off) |
+| 14:45–15:00 | Test 10 more emails (5 Paris, 5 Lyon) | Sales list on the board (stretch) |
+| 15:00–16:00 | Diagrams (how the product works, how we built it with AI), clean up the code | README, demo video |
+| 16:00–16:30 | Checks before submitting | Submit on BuilderBase |
+
+## Checks
+
+`python scripts/build_brain.py` prints these figures. They must match `DATA_MAP.md`:
+- 190 planned jobs, 43 waiting for a part, 26 fixable today;
+- customer `CLI-15670` has 7 machines and no contract;
+- for frost on a Glacéo display case, past repairs used `SONDE-UNI-100` 13 times; it is in E048's van; `REGUL-GLA-100` is in stock nowhere;
+- sales flags on this week's jobs: 18 on a machine due a leak check with no contract, 54 for a customer with 6+ breakdowns and no contract on that machine, 57 on R404A machines;
+- the brain is under 10 MB.
+
+On the live app, the 26 Nov email must give:
+- the display case `EQ-170358`, not the extractor hood;
+- `SONDE-UNI-100`, with Maxime Dupuis (E048);
+- `REGUL-GLA-100` marked "order now";
+- a French draft;
+- an Approve button that works.
+
+Before submitting, run `scripts/check_submission.py --url <live URL>`. It checks that no `localhost` URL is left in the code, that the README has a diagram and that the URL answers.
