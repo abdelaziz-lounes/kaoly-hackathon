@@ -201,6 +201,25 @@
     article.card > :nth-child(n+6) { animation-delay: .3s; }
     article.card > header { background: transparent; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
     article.card h3 { font-family: "Inter", sans-serif; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); margin-bottom: .4rem; }
+    /* Card: the client's own words, the decision line, part availability, and an action bar that stays in view. */
+    article.card .ai-head { flex-wrap: wrap; gap: .4rem; }
+    .client-msg { margin: .8rem 0 0; padding: .6rem .9rem; border-left: 3px solid var(--line); background: rgba(20, 20, 20, .03);
+      font-size: .92rem; white-space: pre-line; color: var(--ink); }
+    .decision { display: flex; gap: .9rem; align-items: center; padding: .9rem 1.1rem; margin-bottom: 1.4rem; border-radius: .6rem; line-height: 1.45; }
+    .decision.ok { background: var(--ok-bg); color: var(--ok); }
+    .decision.warn { background: var(--amber-bg); color: var(--amber); }
+    .decision b { color: var(--ink); font-size: 1.05rem; }
+    .decision-icon { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; color: #fff; font-weight: 800; }
+    .decision.ok .decision-icon { background: var(--ok); } .decision.warn .decision-icon { background: var(--amber); }
+    .why { font-size: .88rem; color: var(--ink-2); border-left: 2px solid var(--red); padding-left: .7rem; }
+    .where { display: inline-block; margin-left: .4rem; padding: .05rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+    .where.van, .where.warehouse { background: var(--ok-bg); color: var(--ok); }
+    .where.transfer { background: var(--amber-bg); color: var(--amber); }
+    .where.order { background: rgba(20, 20, 20, .06); color: var(--ink-2); }
+    .mail-detail > article.card { overflow: clip; }  /* "clip", not "hidden": keeps the action bar sticky */
+    article.card > footer.actions { position: sticky; bottom: -1.2rem; z-index: 2; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+      margin: 1rem -1.2rem -1.2rem; padding: .9rem 1.2rem; background: var(--card); border-top: 1px solid var(--line); }
+    article.card > footer.actions button { width: auto; margin: 0; }
     ol.parts { list-style: none; padding: 0; counter-reset: part; display: grid; gap: .5rem; }
     ol.parts li { list-style: none; counter-increment: part; position: relative; padding: .7rem .9rem .7rem 3rem; margin: 0;
       border: 1px solid var(--line); border-radius: .75rem; background: rgba(20, 20, 20, .015); }
