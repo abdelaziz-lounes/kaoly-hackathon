@@ -13,14 +13,28 @@
   <div><strong>{{ n(summary.machines) }}</strong><span class="muted">machines suivies</span></div>
 </div>
 
+<!-- Filled by the script below after POST /api/triage. -->
+<section id="result" aria-live="polite"></section>
+
+<details>
+  <summary>Coller un e-mail reçu</summary>
+  <form id="paste">
+    <input name="from" type="email" placeholder="Expéditeur (ex. gerance@restaurant.fr)" required>
+    <input name="subject" placeholder="Objet" required>
+    <textarea name="body" rows="4" placeholder="Message du client" required></textarea>
+    <button type="submit">Analyser</button>
+  </form>
+</details>
+
 <h2>Boîte de réception</h2>
+<p class="muted">Cliquez sur une demande pour la préparer.</p>
 <div class="overflow-auto">
-<table class="striped">
+<table class="striped inbox">
   <thead><tr><th>Reçu</th><th>Agence</th><th>De</th><th>Objet</th><th>Message</th></tr></thead>
   <tbody>
   {% for e in inbox %}
-    <tr>
-      <td>{{ e.date[8:10] }}/{{ e.date[5:7] }} {{ e.date[11:16] }}</td>
+    <tr data-id="{{ e.id }}" tabindex="0">
+      <td>{{ e.date[8:10] }}/{{ e.date[5:7] }} {{ e.date[11:16] }}<span class="done-mark" hidden> ✓</span></td>
       <td>{{ "Lyon" if e.boite.startswith("sav-lyon") else "Paris" }}</td>
       <td class="muted">{{ e.de }}</td>
       <td>{{ e.objet }}</td>
@@ -30,4 +44,143 @@
   </tbody>
 </table>
 </div>
+
+<script>
+// Desk page: one email in → one request card out → a person approves.
+// The card follows the JSON shape agreed in issue #7. Nothing is sent: approvals are kept in localStorage.
+const result = document.getElementById("result");
+const APPROVED_KEY = "approved";  // approved email ids ("collé-…" for a pasted email)
+let current = null;               // last /api/triage response
+
+function approvedIds() {
+  try { return JSON.parse(localStorage.getItem(APPROVED_KEY)) || []; } catch { return []; }
+}
+function markApproved(id) {
+  try { localStorage.setItem(APPROVED_KEY, JSON.stringify([...new Set([...approvedIds(), id])])); } catch {}
+  showInboxMarks();
+}
+function showInboxMarks() {
+  const ids = approvedIds();
+  document.querySelectorAll("tr[data-id]").forEach(tr => {
+    tr.querySelector(".done-mark").hidden = !ids.includes(tr.dataset.id);
+  });
+}
+
+// Escape every value that comes from data or from Claude before it goes into HTML.
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+
+function whereText(w) {
+  if (!w) return "";
+  switch (w.kind) {
+    case "van": return `dans le camion de ${esc(w.tech_name)} (${w.qty})`;
+    case "warehouse": return `au magasin de ${esc(w.site)} (${w.qty})`;
+    case "transfer": return `transfert depuis ${esc(w.site)} (${w.qty}) ou commande`;
+    default: return "à commander";
+  }
+}
+
+async function triage(payload) {
+  result.innerHTML = `<article aria-busy="true">Analyse en cours…</article>`;
+  result.scrollIntoView({behavior: "smooth"});
+  try {
+    const res = await fetch("/api/triage", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || "Le service d'analyse ne répond pas.");
+    current = data;
+    renderCard(data);
+  } catch (err) {
+    result.innerHTML = `<article class="error"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
+    document.getElementById("retry").onclick = () => triage(payload);
+  }
+}
+
+function renderCard(d) {
+  const c = d.customer || {};
+  const id = d.email.id || `collé-${d.email.from}-${d.email.subject}`;
+  const done = approvedIds().includes(id);
+  const options = d.machines.map(m =>
+    `<option value="${esc(m.id)}" ${m.id === d.machine_id ? "selected" : ""}>${esc(m.type)} ${esc(m.brand)} ${esc(m.model)} · ${esc(m.place)}</option>`).join("");
+  const parts = d.parts.map(p => `
+    <li><strong>${esc(p.label)}</strong> <span class="code">${esc(p.ref)}</span><br>
+      <span class="muted">utilisée dans ${p.uses} réparations · </span>${whereText(p.where)}</li>`).join("");
+  const tech = d.technician
+    ? `${esc(d.technician.name)} <span class="muted">(${esc(d.technician.agency)})</span>, ${day(d.technician.day)}`
+    : "Aucun technicien n'a la pièce : à planifier après réception";
+
+  result.innerHTML = `
+  <article class="card">
+    <header>
+      <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
+      <strong>${esc(d.fault?.label)}</strong> <span class="code">${esc(d.fault?.code)}</span>
+      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)}</p>
+    </header>
+    <div class="grid">
+      <div>
+        <h3>Client</h3>
+        <p><strong>${esc(c.name)}</strong> <span class="code">${esc(c.id)}</span><br>
+          <span class="muted">${esc(c.city)} · agence ${esc(c.agency)}</span>
+          ${d.candidates > 1 ? `<br><small class="warn">${d.candidates} clients possibles pour cet expéditeur : vérifiez</small>` : ""}</p>
+        <label>Machine
+          <select id="machine">
+            ${d.machine_id ? "" : `<option value="" selected disabled>— choisir la machine —</option>`}${options}
+          </select>
+        </label>
+        <p class="muted">${esc(d.reason)}</p>
+      </div>
+      <div>
+        <h3>Contrat</h3>
+        <p>${d.contract ? `${esc(d.contract.tier)} <span class="muted">(${esc(d.contract.status)})</span>` : "Sans contrat"}<br>
+          <span class="muted">${esc(d.billing)}</span></p>
+        <h3>Technicien</h3>
+        <p>${tech}</p>
+      </div>
+    </div>
+    <h3>Pièces à prévoir <small class="muted">(suggestions tirées des réparations passées)</small></h3>
+    <ol class="parts">${parts}</ol>
+    <label>Réponse au client
+      <textarea id="reply" rows="8">${esc(d.reply)}</textarea>
+    </label>
+    <footer>
+      <button id="approve" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Enregistré (démo) — rien n'est envoyé" : "Approuver"}</button>
+    </footer>
+  </article>`;
+
+  const machine = document.getElementById("machine");
+  const approve = document.getElementById("approve");
+  machine.onchange = () => { if (!done) approve.disabled = !machine.value; };
+  approve.onclick = () => approveCard(id, approve);
+}
+
+async function approveCard(id, button) {
+  button.setAttribute("aria-busy", "true");
+  const payload = {...current, machine_id: document.getElementById("machine").value,
+                   reply: document.getElementById("reply").value};
+  try {
+    const res = await fetch("/api/approve", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "L'enregistrement a échoué.");
+    markApproved(id);
+    button.textContent = "Enregistré (démo) — rien n'est envoyé";
+    button.disabled = true;
+  } catch (err) {
+    button.textContent = "Réessayer : " + err.message;
+  } finally {
+    button.removeAttribute("aria-busy");
+  }
+}
+
+document.querySelectorAll("tr[data-id]").forEach(tr => {
+  tr.onclick = () => triage({email_id: tr.dataset.id});
+  tr.onkeydown = e => { if (e.key === "Enter") tr.click(); };
+});
+document.getElementById("paste").onsubmit = e => {
+  e.preventDefault();
+  triage(Object.fromEntries(new FormData(e.target)));
+};
+showInboxMarks();
+</script>
 {% endblock %}
