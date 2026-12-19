@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Agent vocal{% endblock %}
+{% set MOTIF = {"nouvelle_panne": "Nouvelle panne", "suivi_intervention": "Suivi d'intervention", "devis": "Devis",
+                "facture": "Facture", "question": "Question", "autre": "Autre demande"} %}
+{% block content %}
+<style>
+  .call { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.5rem; align-items: start; }
+  @media (max-width: 800px) { .call { grid-template-columns: 1fr; } }
+  .call aside { position: sticky; top: 5rem; }
+  .call aside select { margin-bottom: .6rem; }
+  .callee { background: #fff; border-radius: 1rem; padding: 1rem 1.2rem; box-shadow: 0 6px 20px -12px rgba(20,20,20,.35); }
+  .callee p { margin: .2rem 0; }
+  .controls { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1rem 0; }
+  .controls button { margin: 0; }
+  .mic { border-radius: 999px; }
+  .mic.listening { background: #c0392b; border-color: #c0392b; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(192,57,43,.15); } }
+  .transcript { display: flex; flex-direction: column; gap: .6rem; min-height: 16rem; }
+  .bubble { max-width: 80%; padding: .7rem 1rem; border-radius: 1.1rem; line-height: 1.4; animation: fade .25s ease-out; }
+  .bubble.assistant { background: var(--ink, #141414); color: #fff; align-self: flex-start; border-bottom-left-radius: .3rem; }
+  .bubble.user { background: #fff; align-self: flex-end; border-bottom-right-radius: .3rem; box-shadow: 0 4px 14px -10px rgba(20,20,20,.4); }
+  .bubble small { display: block; opacity: .6; font-size: .72rem; margin-bottom: .15rem; }
+  .bubble.thinking { opacity: .6; font-style: italic; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+  .status { min-height: 1.4rem; color: #666; font-size: .9rem; }
+  form.type { display: flex; gap: .5rem; margin-top: 1rem; }
+  form.type input { margin: 0; }
+  form.type button { margin: 0; width: auto; }
+</style>
+
+<p class="eyebrow">06 · L'agent vocal</p>
+<hgroup>
+  <h1>L'agent IA rappelle les clients</h1>
+  <p>Choisissez un appelant resté sans réponse. L'agent l'appelle, parle à voix haute et répond avec ce que nos données disent de ce client : ses machines, son contrat, sa dernière visite, le technicien disponible. Jouez le client au micro (Chrome).</p>
+</hgroup>
+
+<div class="call">
+  <aside>
+    <label for="who">Appelant à rappeler</label>
+    <select id="who">
+      {% for c in calls %}
+      <option value="{{ c.phone }}" {% if c.phone == chosen.phone %}selected{% endif %}>
+        {{ c.customer_name or "Appelant inconnu" }} · {{ MOTIF.get(c.motif, "Sans motif") }}
+      </option>
+      {% endfor %}
+    </select>
+    <div class="callee" id="callee">
+      {% for c in calls %}
+      <div data-phone="{{ c.phone }}" {% if c.phone != chosen.phone %}hidden{% endif %}>
+        <p><strong>{{ c.customer_name or "Appelant inconnu" }}</strong>{% if c.city %} <span class="muted">· {{ c.city }}</span>{% endif %}</p>
+        <p class="muted">{{ c.phone }}</p>
+        <p>{{ c.tries }} appel{{ "s" if c.tries > 1 }} sans réponse, le dernier le {{ c.last[8:10] }}/{{ c.last[5:7] }} à {{ c.last[11:13] }}h{{ c.last[14:16] }}</p>
+        {% if c.motif %}<p><span class="badge {{ 'P1' if c.motif == 'nouvelle_panne' else '' }}">{{ MOTIF[c.motif] }}</span></p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="controls">
+      <button id="start">📞 Lancer l'appel</button>
+      <button id="mic" class="mic secondary" disabled>🎤 Parler</button>
+      <button id="hangup" class="secondary outline" disabled>Raccrocher</button>
+    </div>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <section>
+    <div class="transcript" id="transcript">
+      <p class="muted">La conversation s'affiche ici. Rien n'est réellement composé : c'est une démonstration dans le navigateur.</p>
+    </div>
+    <form class="type" id="typeForm">
+      <input id="typed" placeholder="Ou tapez la réponse du client…" autocomplete="off" disabled>
+      <button type="submit" class="secondary" disabled>Envoyer</button>
+    </form>
+  </section>
+</div>
+
+<script>
+// Voice loop: the browser listens (Web Speech API, fr-FR), /api/call asks Claude with the caller's file,
+// the browser speaks the answer, then listens again. Nothing leaves the browser except the text of the call.
+const $ = id => document.getElementById(id);
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let turns = [], live = false, busy = false, recog = null, listening = false;
+
+function voice() {
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("fr"));
+  return voices.find(v => /google|natural|online/i.test(v.name)) || voices[0];
+}
+speechSynthesis.onvoiceschanged = () => {};
+
+function bubble(role, text, extra = "") {
+  const div = document.createElement("div");
+  div.className = `bubble ${role} ${extra}`;
+  div.innerHTML = `<small>${role === "assistant" ? "Agent Brévane" : "Client"}</small>`;
+  div.append(text);
+  $("transcript").append(div);
+  div.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return div;
+}
+
+function status(text) { $("status").textContent = text; }
+
+function speak(text) {
+  return new Promise(resolve => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "fr-FR"; u.rate = 1.05;
+    const v = voice(); if (v) u.voice = v;
+    u.onend = u.onerror = resolve;
+    speechSynthesis.speak(u);
+  });
+}
+
+async function agentTurn() {
+  busy = true;
+  status("L'agent réfléchit…");
+  const wait = bubble("assistant", "…", "thinking");
+  try {
+    const r = await fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: $("who").value, turns }) });
+    const data = await r.json();
+    wait.remove();
+    if (!r.ok) throw new Error(data.detail || "Erreur");
+    if (!live) return;
+    turns.push({ role: "assistant", text: data.say });
+    bubble("assistant", data.say);
+    status("L'agent parle…");
+    await speak(data.say);
+  } catch (e) {
+    wait.remove();
+    status(e.message);
+  } finally {
+    busy = false;
+  }
+  if (live) listen();
+}
+
+function customerSays(text) {
+  if (!live || busy || !text.trim()) return;
+  turns.push({ role: "user", text: text.trim() });
+  bubble("user", text.trim());
+  agentTurn();
+}
+
+function listen() {
+  if (!Recognition || !live || busy || listening) { if (live && !busy) status("À vous : répondez au micro ou tapez la réponse."); return; }
+  recog = new Recognition();
+  recog.lang = "fr-FR"; recog.interimResults = false; recog.maxAlternatives = 1;
+  recog.onstart = () => { listening = true; $("mic").classList.add("listening"); status("À vous : parlez, l'agent écoute…"); };
+  recog.onresult = e => customerSays(e.results[0][0].transcript);
+  recog.onend = () => { listening = false; $("mic").classList.remove("listening"); if (live && !busy) status("Cliquez sur 🎤 Parler pour répondre."); };
+  recog.onerror = () => {};
+  try { recog.start(); } catch {}
+}
+
+$("start").onclick = () => {
+  live = true; turns = [{ role: "user", text: "Allô ?" }];
+  $("transcript").innerHTML = "";
+  bubble("user", "Allô ?");
+  ["mic", "hangup", "typed"].forEach(id => $(id).disabled = false);
+  $("typeForm").querySelector("button").disabled = false;
+  $("start").disabled = true; $("who").disabled = true;
+  agentTurn();
+};
+$("mic").onclick = () => { if (listening) recog.stop(); else listen(); };
+$("hangup").onclick = () => {
+  live = false; speechSynthesis.cancel(); if (recog) try { recog.abort(); } catch {}
+  ["mic", "hangup", "typed"].forEach(id => $(id).disabled = true);
+  $("typeForm").querySelector("button").disabled = true;
+  $("start").disabled = false; $("who").disabled = false;
+  status("Appel terminé (démo : rien n'est composé ni enregistré).");
+};
+$("typeForm").onsubmit = e => { e.preventDefault(); if (listening) recog.abort(); customerSays($("typed").value); $("typed").value = ""; };
+$("who").onchange = () => {
+  document.querySelectorAll("#callee [data-phone]").forEach(d => d.hidden = d.dataset.phone !== $("who").value);
+  history.replaceState(null, "", `/agent?phone=${encodeURIComponent($("who").value)}`);
+};
+if (!Recognition) status("Micro non disponible dans ce navigateur : tapez les réponses du client (Chrome conseillé).");
+</script>
+{% endblock %}

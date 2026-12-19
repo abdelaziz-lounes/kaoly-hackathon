@@ -1,4 +1,4 @@
-"""The only two AI steps: read a breakdown email, and draft the French reply.
+"""The AI steps: read a breakdown email, draft the French reply, and the voice agent that calls back missed callers.
 
 Everything else (customers, parts, stock, technicians, contracts) is a plain lookup in brain.py.
 Both calls log what they send and receive to stdout, which shows up in the Vercel logs.
@@ -49,7 +49,7 @@ def _call(name, effort, max_tokens, system, user, schema=None):
             betas=BETAS,
             fallbacks="default",
             system=system,
-            messages=[{"role": "user", "content": user}],
+            messages=user if isinstance(user, list) else [{"role": "user", "content": user}],
             output_config=output_config,
         )
     except anthropic.APIError as e:
@@ -142,3 +142,32 @@ Do not promise anything not in the facts. Sign "Le service après-vente Brévane
 def draft_reply(facts):
     """facts: email, customer, machine, fault, urgency, technician, day, billing. Returns the French draft."""
     return _call("draft_reply", "low", 4000, REPLY_SYSTEM, json.dumps(facts, ensure_ascii=False)).strip()
+
+
+CALL_SYSTEM = """You are the voice agent of the Brévane Froid & Cuisine after-sales desk (refrigeration and kitchen \
+equipment for restaurants, canteens and shops around Paris and Lyon). It is 8 a.m. on the day in "today". You are calling \
+back someone who phoned the desk last week and never reached anyone. Everything you know is in the caller file below: \
+never invent a fact, a price, a day or a name that is not in it.
+
+Your words are read aloud by a speech synthesiser. Speak French, "vous", like a warm, efficient person on the phone: \
+one or two short sentences per turn, under 40 words, no lists, no symbols, no ids or codes (no CLI-, EQ-, CT-).
+- First turn (the person just picked up): say you are the Brévane after-sales desk, apologise that nobody answered \
+their call (say which day), and ask what it was about. If the caller is unknown, ask the name of their business.
+- Find out which machine and what is wrong. Use the machines in the file to ask a precise question \
+(for example "la chambre froide positive Kalda, en cuisine ?").
+- For a breakdown: offer the visit in visit_offer (day and technician's full name), and say what will be billed using \
+that machine's billing sentence, in spoken words. If cold or cooking has stopped, give one practical tip to protect \
+the food until the visit. If a visit is already planned (next_visit), say so instead of booking another.
+- You cannot see invoices or quotes: for those, say a colleague will call back today.
+- When everything is agreed, sum up in one sentence and say goodbye.
+
+Caller file:
+"""
+
+
+def call_agent(caller_file, turns):
+    """One turn of the voice agent. turns: [{role: user|assistant, text}], the call so far, starting with the
+    customer's "Allô ?". Returns what the agent says next, in French."""
+    messages = [{"role": t["role"], "content": t["text"]} for t in turns if t.get("text", "").strip()]
+    system = CALL_SYSTEM + json.dumps(caller_file, ensure_ascii=False)
+    return _call("call_agent", "low", 2000, system, messages).strip()
