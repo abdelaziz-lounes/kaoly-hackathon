@@ -2,6 +2,7 @@
 
 **▶ Live demo: [https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)**
 **🎥 Demo video:** _link added with issue #14_ · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: Abdelaziz Lounes, Anass Amzil
+**🤖 How the AI agents work:** [AGENTS.md](AGENTS.md): the 5 Claude agents, the data each one sees, the guardrails, the measured results · [agent orchestration chart](docs/agents-orchestration.png)
 
 > At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With Bureau SAV, Claude reads the email in seconds, Brévane's own data says which spare part and which technician already carries it, and a person only approves.
 
@@ -82,7 +83,7 @@ Two screens that do the searching the refused hires would have done. Claude does
 
 ### 1 · How the product uses AI
 
-Claude is called twice per email. Everything between the two calls is a plain lookup in Brévane's data.
+Five Claude calls, each with one job: two per email (read it, draft the reply), two for the voice agent (each spoken turn, then the request the call produced) and one per payment reminder. Everything between them is a plain lookup in Brévane's data. The data each call sees, the guardrails and the measured results: [AGENTS.md](AGENTS.md).
 
 ```mermaid
 flowchart TB
@@ -114,20 +115,28 @@ flowchart TB
     subgraph Voice["2c · Voice agent calls back a missed caller: Claude at each turn"]
         direction LR
         V1["Caller's file, lookups<br/>machines · contract billing ·<br/>last visit · technician free today"] --> V2["Claude Opus 5.5 · call_agent<br/>speaks English in the browser,<br/>listens through the mic"]
+        V2 --> V3["Claude Opus 5.5 · summarize_call<br/>the request the call produced,<br/>day, technician, billing from the data"]
+    end
+
+    subgraph Unpaid["2d · Unpaid invoices: one Claude call per reminder"]
+        direction LR
+        U1["40 biggest debtors<br/>overdue invoices, next step,<br/>112 doubtful invoices left out"] --> U2["Claude Opus 5.5 · draft_reminder<br/>one email for all the invoices"]
     end
 
     subgraph People["3 · A person decides, nothing is sent by itself"]
         direction LR
-        H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approuver"| O["Request recorded"]
-        H2{"Dispatcher / salesperson / desk agent<br/>one click per hand-off, offer or call"} --> O2["Hand-off, offer or call recorded"]
+        H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approve"| O["Request recorded"]
+        H2{"Dispatcher / salesperson / desk agent / accounts<br/>one click per hand-off, offer, call or reminder"} --> O2["Hand-off, offer, call or reminder recorded"]
     end
 
     Data --> Live
     Data --> Board
     Data --> Voice
+    Data --> Unpaid
     Live --> People
     Voice --> People
     Board --> People
+    Unpaid --> People
 ```
 
 ### 2 · How we built it with AI
@@ -171,7 +180,9 @@ flowchart TB
 - **AI:** Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK, in `ai.py`:
   - `read_email` returns structured JSON (customer, machine, fault, urgency, reason). Medium effort, because picking the right machine among a customer's machines (11 for the demo customer) is where keyword matching fails.
   - `draft_reply` writes the reply. Low effort.
-  - Every call is logged, so a wrong answer can be traced in the Vercel logs.
+  - `call_agent` talks with a missed caller, one spoken turn at a time, from the caller's file only; `summarize_call` turns the finished call into a request (structured JSON). Low effort.
+  - `draft_reminder` writes one payment reminder for all of a customer's overdue invoices. Low effort.
+  - Every call is logged, so a wrong answer can be traced in the Vercel logs. How each call is grounded and checked: [`AGENTS.md`](AGENTS.md).
 - **Data:** `scripts/build_brain.py` turns the event dataset (48 MB, Paris + Lyon) into `brain/brain.json` (8 MB, committed) and prints the check figures. The raw dataset stays out of git.
 - **Hosting:** Vercel (Python runtime). `ANTHROPIC_API_KEY` is a Vercel environment variable, never in the repo.
 

@@ -41,7 +41,7 @@ flowchart LR
     U -->|"Approve<br/>(recorded, nothing sent)"| APP
 ```
 
-Only two steps use AI. Everything else is a lookup a judge can check by hand. There is no database: approvals and hand-offs stay in the browser (localStorage), labelled "recorded (demo)". Nothing is really sent.
+Only two steps of an email use AI (five Claude calls in the whole app: see [`AGENTS.md`](../AGENTS.md)). Everything else is a lookup a judge can check by hand. There is no database: approvals and hand-offs stay in the browser (localStorage), labelled "recorded (demo)". Nothing is really sent.
 
 ## Files
 
@@ -97,9 +97,11 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 6. **Draft the reply** (`ai.draft_reply`). Claude writes the reply.
 7. **A person approves.** The page shows a pre-filled request card and an editable reply. **Approve** calls `/api/approve`, which logs it and marks it approved. Nothing is sent.
 
-## The two Claude calls (`ai.py`)
+## The Claude calls (`ai.py`)
 
-- **Model and SDK.** The `anthropic` Python SDK with model `claude-opus-5-5`. `read_email` uses structured output: `client.messages.parse()` with a Pydantic model.
+Two calls per email, described here. Three more came later: `call_agent` and `summarize_call` (voice agent) and `draft_reminder` (unpaid invoices). All five, with the data each one sees: [`AGENTS.md`](../AGENTS.md).
+
+- **Model and SDK.** The `anthropic` Python SDK with model `claude-opus-5-5`. `read_email` uses structured output: a JSON schema in `output_config`, whose enums only allow the candidates' customer and machine ids.
 - **Effort.** `medium` for `read_email`, because picking the right machine is where keyword matching fails. `low` for `draft_reply`.
 - **Checks on every reply.** We check `stop_reason` before reading the content. The server-side refusal fallback is on (`fallbacks: "default"`).
 - **Logging.** Every request and response is logged to stdout, so demo failures show up in the Vercel logs.
