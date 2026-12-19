@@ -251,3 +251,33 @@ def caller_file(phone):
             v = c["next_visit"]
             file["next_visit"] = {"day": say_day(v["date"]), "technician": v["tech_name"]}
     return file
+
+
+def machine_label(m):
+    return f'{m["type"]} {m["brand"]} ({m["place"]})'
+
+
+def call_request(phone, summary):
+    """The request a successful call produced: Claude's reading of the call, with the machine, the visit day,
+    the technician and the billing taken from the data (never from what Claude wrote)."""
+    c = callback(phone)
+    agency = c["agency"] or "Gennevilliers"
+    day = visit_day(CALLBACK_DAY, agency)
+    tech = pick_technician(agency, day, [])
+    machine = next((m for m in machines(c["customer"]) if machine_label(m) == summary["machine"]), None)
+    visit = summary["outcome"] == "visite_acceptee"
+    return {
+        "phone": phone,
+        "customer_id": c["customer"] or None,
+        "customer_name": c["customer_name"] or summary["business_name"] or "Appelant inconnu",
+        "city": c["city"],
+        "machine_id": machine["id"] if machine else None,
+        "machine": machine_label(machine) if machine else None,
+        "problem": summary["problem"],
+        "urgency": summary["urgency"],
+        "outcome": summary["outcome"],
+        "visit_day": say_day(day.isoformat()) if visit else None,
+        "technician": tech["name"] if visit and tech else None,
+        "billing": contract_terms(machine, agency)[1] if visit else None,
+        "summary": summary["summary"],
+    }
