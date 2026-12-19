@@ -414,6 +414,112 @@ def build_callbacks(customers, idf_rows, lyon_rows, machine_by_id, board):
     return callbacks
 
 
+COMPTA_BOX = "compta@brevane-fc.fr"
+# The four reminder steps compta@ already uses, in order (their email subjects).
+REMINDER_STEPS = ("Relance facture", "2e relance", "Dernière relance avant mise en demeure", "Mise en demeure")
+DEBTORS_SHOWN = 40  # the page lists the biggest debtors; the banner counts them all
+
+
+def iso_from_ebp(raw):
+    """Lyon EBP dates: '15/01/25' or '15/01/2025' -> '2025-01-15'; empty stays empty."""
+    raw = raw.strip()
+    if not raw:
+        return ""
+    d, m, y = raw.split("/")
+    return f"{'20' + y if len(y) == 2 else y}-{m}-{d}"
+
+
+def load_invoices(customers):
+    """Paris (Sage) and Lyon (EBP) invoices in one shape. 961 Paris invoices carry only the customer's name:
+    matched to the CRM by that name, else kept under the name itself."""
+    by_name = {c["name"]: cid for cid, c in customers.items()}
+    invoices = [{
+        "no": r["numero"], "customer": r["client_ref"] or by_name.get(r["client_libelle"], r["client_libelle"]), "nature": r["nature"], "date": r["date_facture"],
+        "due": r["date_echeance"], "paid": r["date_reglement"], "ttc": float(r["montant_ttc"]),
+        "reminders": as_int(r["nb_relances"]), "visit": r["intervention_id"],
+    } for r in load_csv("finance/factures_idf_sage.csv")]
+    invoices += [{
+        "no": r["N° pièce"], "customer": r["Code client"], "nature": r["Nature"].lower(), "date": iso_from_ebp(r["Date"]),
+        "due": iso_from_ebp(r["Echéance"]), "paid": iso_from_ebp(r["Réglée le"]),
+        "ttc": parse_french_number(r["Total TTC"]), "reminders": as_int(r["Relances"]), "visit": "",
+    } for r in load_csv("finance/factures_lyon_ebp.csv")]
+    return invoices
+
+
+def compta_history(invoice_owner):
+    """What compta@ sent: the number of reminder emails, and per customer the address it last wrote to
+    (at a chain, the right contact is the one that already gets the reminders, not always the CRM address)."""
+    sent, last_address = 0, {}
+    for m in iter_jsonl("messagerie/courriels.jsonl"):
+        if m["de"] != COMPTA_BOX or not m["objet"].startswith(REMINDER_STEPS):
+            continue
+        sent += 1
+        cid = invoice_owner.get(m["objet"].split()[-1])
+        if cid and m["date"] > last_address.get(cid, ("", ""))[0]:
+            last_address[cid] = (m["date"], m["a"])
+    return sent, {cid: address for cid, (_, address) in last_address.items()}
+
+
+def contract_doubt(invoice, idf_jobs, machine_by_id, contracts):
+    """The contract tier when a Paris visit was billed with no contract although parc (authoritative) puts the machine
+    under one: the customer will answer "nous sommes sous contrat" (compta@ got 421 such replies). Fix the invoice
+    before chasing it. Lyon invoices carry no visit id, so they are not checked."""
+    job = idf_jobs.get(invoice["visit"])
+    if not job or job["contrat_id"]:
+        return ""
+    contract = contracts.get((machine_by_id.get(job["equipement_id"]) or {}).get("contract"))
+    return contract["tier"] if contract else ""
+
+
+def build_unpaid(customers, idf_rows, machine_by_id, contracts):
+    """Customers with invoices unpaid and past due on Monday 1 Dec, biggest debt first, one reminder per customer
+    for all their invoices. Totals match DATA_MAP §2 B: €1.52M Paris + €0.42M Lyon overdue."""
+    today = BOARD_DAY.isoformat()
+    invoices = load_invoices(customers)
+    reminders_sent, address = compta_history({i["no"]: i["customer"] for i in invoices})
+    idf_jobs = {r["intervention_id"]: r for r in idf_rows}
+    by_customer = defaultdict(list)
+    for i in invoices:
+        if not i["paid"] and i["due"] < today:
+            days = (BOARD_DAY - date.fromisoformat(i["due"])).days
+            by_customer[i["customer"]].append({
+                "no": i["no"], "date": i["date"], "nature": i["nature"], "ttc": i["ttc"], "due": i["due"],
+                "days_late": days, "reminders": i["reminders"],
+                "contract_doubt": contract_doubt(i, idf_jobs, machine_by_id, contracts),
+            })
+    debtors = []
+    for cid, items in by_customer.items():
+        items.sort(key=lambda i: -i["days_late"])
+        c = customers.get(cid, {})
+        to_chase = [i for i in items if not i["contract_doubt"]]
+        debtors.append({
+            "customer": cid, "name": c.get("name", cid), "group": c.get("group", ""), "city": c.get("city", ""),
+            "agency": c.get("agency", ""), "contact": c.get("contact", ""),
+            "to": address.get(cid) or c.get("email", ""),
+            "total": round(sum(i["ttc"] for i in items), 2),
+            "to_chase": round(sum(i["ttc"] for i in to_chase), 2),
+            "oldest_days": items[0]["days_late"],
+            # Next step: one past the furthest step already sent, at most the formal notice.
+            "step": min(max((i["reminders"] for i in to_chase), default=0), len(REMINDER_STEPS) - 1),
+            "invoices": items,
+        })
+    debtors.sort(key=lambda d: -d["total"])
+    overdue = [i for d in debtors for i in d["invoices"]]
+    doubts = [i for i in overdue if i["contract_doubt"]]
+    summary = {
+        "total": round(sum(i["ttc"] for i in overdue)),
+        "paris": round(sum(i["ttc"] for i in overdue if i["no"].startswith("FA"))),
+        "lyon": round(sum(i["ttc"] for i in overdue if i["no"].startswith("LY"))),
+        "over_180": round(sum(i["ttc"] for i in overdue if i["days_late"] > 180)),
+        "debtors": len(debtors), "invoices": len(overdue),
+        "doubts": len(doubts), "doubts_total": round(sum(i["ttc"] for i in doubts)),
+        "reminders_sent": reminders_sent,
+    }
+    to_fix = sorted(({**i, "name": d["name"], "city": d["city"]} for d in debtors for i in d["invoices"]
+                     if i["contract_doubt"]), key=lambda i: -i["ttc"])
+    return {"summary": summary, "debtors": debtors[:DEBTORS_SHOWN], "to_fix": to_fix}
+
+
 def main():
     idf_rows = load_csv("interventions/interventions_idf.csv")
     lyon_rows = load_csv("interventions/interventions_lyon.csv")
@@ -444,6 +550,7 @@ def main():
         "board": board,
         "inbox": build_inbox(),
         "callbacks": build_callbacks(customers, idf_rows, lyon_rows, machine_by_id, board),
+        "unpaid": build_unpaid(customers, idf_rows, machine_by_id, contracts),
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(brain, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -452,6 +559,10 @@ def main():
 
 def print_checks(brain):
     """Figures to compare with DATA_MAP.md, so a wrong join shows up at once."""
+    unpaid = brain["unpaid"]["summary"]
+    print(f"overdue on 1 Dec: {unpaid['total']:,} € (expect ~1.94M: {unpaid['paris']:,} Paris + {unpaid['lyon']:,} Lyon), "
+          f"{unpaid['over_180']:,} € over 180 days (expect ~715k), {unpaid['debtors']} customers, "
+          f"{unpaid['reminders_sent']} reminders sent (expect 16,864 = 9,066 + 4,685 + 2,045 + 1,068), {unpaid['doubts']} invoices to fix first")
     board = brain["board"]
     waiting = [j for j in board if j["status"] == "en_attente_piece"]
     fixes = Counter(j["fix_today"]["kind"] for j in waiting)

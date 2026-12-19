@@ -216,6 +216,10 @@ def say_day(iso):
     return f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]}"
 
 
+def debtor(cid):
+    return next((d for d in BRAIN["unpaid"]["debtors"] if d["customer"] == cid), None)
+
+
 def callback(phone):
     return next((c for c in BRAIN["callbacks"] if c["phone"] == phone), None)
 

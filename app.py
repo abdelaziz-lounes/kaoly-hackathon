@@ -1,5 +1,6 @@
 """Brévane after-sales desk: FastAPI app served by Vercel (see docs/ARCHITECTURE.md)."""
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,6 +13,15 @@ import triage
 
 app = FastAPI(title="Brévane – bureau SAV")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+
+
+def euros(amount, cents=False):
+    """1234.5 -> '1 234 €', or '1 234,50 €' with cents (French format)."""
+    return (f"{amount:,.2f}" if cents else f"{amount:,.0f}").replace(",", "\u00a0").replace(".", ",") + "\u00a0€"
+
+
+templates.env.filters["euros"] = euros
+templates.env.filters["num"] = lambda n: f"{n:,}".replace(",", "\u00a0")
 
 
 @app.get("/")
@@ -58,6 +68,17 @@ def voice_agent(request: Request, phone: str = ""):
     calls = brain.BRAIN["callbacks"]
     chosen = brain.callback(phone) or calls[0]
     return templates.TemplateResponse(request, "agent.html", {"calls": calls, "chosen": chosen})
+
+
+# The four reminder steps compta@ already uses (build_brain.py REMINDER_STEPS), as email subjects.
+REMINDER_STEPS = ["Relance", "2e relance", "Dernière relance avant mise en demeure", "Mise en demeure"]
+UNPAID_DAY = date(2026, 12, 1)  # the dataset's Monday, as BOARD_DAY in build_brain.py
+
+
+@app.get("/impayes")
+def unpaid(request: Request):
+    """Customers owing overdue invoices on Monday 1 Dec, biggest debt first (built in build_brain.py, build_unpaid)."""
+    return templates.TemplateResponse(request, "impayes.html", {**brain.BRAIN["unpaid"], "steps": REMINDER_STEPS})
 
 
 # Leak-check price per visit (issue #12): Paris = Gennevilliers, Lyon = Vénissieux.
@@ -169,3 +190,43 @@ def api_call_end(payload: CallIn):
     request = brain.call_request(payload.phone, summary)
     print(json.dumps({"call_request": request, "turns": payload.turns}, ensure_ascii=False), flush=True)
     return {"stored": True, "outcome": summary["outcome"], "request": request}
+
+
+class ReminderIn(BaseModel):
+    customer: str
+    to: str = ""
+    subject: str = ""
+    body: str = ""
+
+
+@app.post("/api/relance")
+def api_reminder(payload: ReminderIn):
+    """Claude drafts one reminder for all of a customer's overdue invoices, at the step reached. Invoices billed with
+    no contract while the machine is under one are left out: they must be corrected, not chased."""
+    d = brain.debtor(payload.customer)
+    if d is None:
+        raise HTTPException(404, "Client inconnu dans la liste des impayés.")
+    invoices = [i for i in d["invoices"] if not i["contract_doubt"]]
+    if not invoices:
+        raise HTTPException(422, "Toutes les factures de ce client sont à corriger avant de relancer.")
+    facts = {
+        "customer": d["name"], "contact": d["contact"], "step": d["step"],
+        "today": UNPAID_DAY.strftime("%d/%m/%Y"), "deadline": (UNPAID_DAY + timedelta(days=8)).strftime("%d/%m/%Y"),
+        "invoices": [{"number": i["no"], "date": date.fromisoformat(i["date"]).strftime("%d/%m/%Y"),
+                      "amount": euros(i["ttc"], cents=True) + " TTC", "days_late": i["days_late"]} for i in invoices],
+        "total": euros(sum(i["ttc"] for i in invoices), cents=True) + " TTC",
+    }
+    try:
+        body = ai.draft_reminder(facts)
+    except ai.AIError as e:
+        raise HTTPException(502, str(e))
+    n = len(invoices)
+    return {"to": d["to"], "body": body,
+            "subject": f"{REMINDER_STEPS[d['step']]} : {n} facture{'s' if n > 1 else ''} en attente de règlement"}
+
+
+@app.post("/api/relance/approve")
+def api_reminder_approve(payload: ReminderIn):
+    """Human in the loop: accounts approved the reminder. Like /api/approve, we log it; nothing is sent."""
+    print(json.dumps({"reminder_approved": payload.model_dump()}, ensure_ascii=False), flush=True)
+    return {"status": "enregistré (démo)", "sent": False}
