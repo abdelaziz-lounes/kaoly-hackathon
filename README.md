@@ -7,7 +7,7 @@
 | **Team Name** | `1visit` |
 | **Builders (2)** | Abdelaziz Lounes · [GitHub](https://github.com/abdelaziz-lounes) — Anass Amzil · [GitHub](https://github.com/AnassamzilUE) |
 | **Live Frontend / App URL (1-Click Testable)** | **[https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)** |
-| **Demo Link** | Video being recorded: its link goes here ([issue #14](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/14)). Meanwhile, the [60-second test](#3-live-proof--how-to-test-in-60-seconds) runs on the live app. |
+| **Demo Link** | **[▶ Demo video, 1:54](https://kaoly-hackathon-tan.vercel.app/demo.mp4)**: a technical walkthrough recorded on the live URL. Then try the [60-second test](#3-live-proof--how-to-test-in-60-seconds) on the live app yourself. |
 | **AI Agent Orchestration Chart** | **Embedded in [section 5](#5-ai-workflow-visual-flowchart)** · as images: [how the 5 Claude agents work](docs/agents-orchestration.png) · [how we built it with AI](docs/ai-workflow.png) |
 
 > **Judge 1-Click Access:** no login required. Open the live URL and every page works at once.
@@ -258,6 +258,7 @@ The full design, with the reasons for each choice: [`docs/ARCHITECTURE.md`](docs
 | [`brain.py`](brain.py) | The lookups in `brain/brain.json`: customers, machines, contracts, spare parts, stock, roster |
 | [`templates/`](templates/) | The pages: desk (`desk.html`), Monday board and sales box (`board.html`), missed calls (`rappels.html`), voice agent (`agent.html`), unpaid invoices (`impayes.html`) |
 | [`brain/brain.json`](brain/brain.json) | The company brain (8 MB), built from `data/` |
+| [`public/demo.mp4`](public/demo.mp4) | The demo video, served by Vercel's CDN at `/demo.mp4` |
 | [`scripts/`](scripts/) | `build_brain.py` builds the brain and prints the check figures · `load.py` reads the CSV and JSONL files · `check_submission.py` is the organisers' self-check |
 | [`data/`](data/README.md) | The event dataset, unchanged from the organisers: 20 raw French CSV and JSONL exports, [`SCHEMA.json`](data/SCHEMA.json), the memos and the 15 interviews (English copies in `data/context-en/`) |
 | [`.agents/skills/`](.agents/skills/) | The organisers' 4 agent skills we built with |
