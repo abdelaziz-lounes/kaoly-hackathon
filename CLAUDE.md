@@ -65,13 +65,12 @@ Working notes for the team and for Claude: the rules, the scoring, the deadlines
   2. **Monday board.** The 43 jobs blocked on a part on 1–5 Dec; 26 can be unblocked today from a warehouse or a colleague's van. One click per hand-off.
   3. **Sales box** (stretch, only once 1 and 2 work, around 14:00): leak check due, no contract, R404A replacement, renewal due. A salesperson approves.
 - **Figures and demo script:** `DATA_MAP.md` §5 (worked example: email of 26 Nov to `CLI-15670`, Glacéo display case `EQ-170358`). Part suggestions are right in the top 3 55% of the time on held-out data, so the UI shows them as suggestions and a human decides.
-- **Stack:** *proposed, to confirm*:
-  - Python preprocessing of `data/` into a compact JSON or SQLite "brain": customers matched across Paris and Lyon by SIRET, machine → brand → contract, parts history, stock in warehouses and vans;
-  - a web app on Vercel;
-  - Claude for the two language steps: reading the email and picking the machine; drafting the French reply;
+- **Stack:** *decided at 12:15*. Full design in `docs/ARCHITECTURE.md`. In short:
+  - `scripts/build_brain.py` turns `data/` into a committed `brain/brain.json`: customers matched across Paris and Lyon by SIRET, machine → brand → contract, parts history, stock in warehouses and vans;
+  - one Python FastAPI app on Vercel, with Jinja HTML pages and Pico.css (no TypeScript, no database);
+  - Claude (`claude-opus-5-5`) for the two language steps: reading the email and picking the machine; drafting the French reply;
   - everything else is plain, deterministic lookups.
 - **Where the dataset lives in the repo:** `data/`, git-ignored for now. The organisers' public repo ships `data/`, so committing it is very likely allowed: confirm on WhatsApp. The app ships only the pre-built brain, not the 48 MB of raw files.
-- **Run locally:** TODO once the stack is confirmed.
-- **Deploy:** TODO (Vercel; the prep smoke test already works).
+- **Run locally and deploy:** see `docs/ARCHITECTURE.md` ("Run locally", "Deploy"). Vercel imports the GitHub repo; every push to `main` goes live.
 - **Deadline:** the official submission closes at **17:30** (`data-room/docs/04`). We keep **17:00** as our own freeze.
 - **Out of scope today:** collections and cash; Lyon voice capture; quote drafting; van-kit redesign; really sending emails or WhatsApp messages (we draft, a human approves).
