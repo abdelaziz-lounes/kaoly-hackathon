@@ -1,11 +1,30 @@
 {% extends "base.html" %}
 {% macro n(x) %}{{ "{:,}".format(x).replace(",", " ") }}{% endmacro %}
 {% block content %}
-<hgroup>
-  <h1>Bureau SAV</h1>
-  <p>Chaque demande de dépannage : le bon client, la bonne machine, la bonne pièce, le bon technicien.</p>
-</hgroup>
+<!-- Story band: what problem this page solves, in 10 seconds. Figures: DATA_MAP.md §2 and brain.json. -->
+<section class="story fade-in">
+  <p class="eyebrow">01 · Le problème</p>
+  <h1>1 visite sur 5 est un <em>deuxième passage</em>. On l'évite dès l'e-mail.</h1>
+  <p class="lead">Le technicien arrive sans la bonne pièce, il doit revenir. Et le tribunal a refusé à Brévane les deux embauches du service après-vente.
+    Ici, l'IA fait ce travail : elle lit chaque demande de panne, retrouve le client, la machine et le contrat, prévoit la pièce
+    et choisit le technicien qui l'a déjà dans son camion. <strong>Une personne valide : rien ne part sans elle.</strong></p>
 
+  <div class="figures">
+    <div><strong class="red">20,5 %</strong><span class="muted">des visites sont un deuxième passage, 72 % faute de pièce</span></div>
+    <div><strong>6 sur 62</strong><span class="muted">techniciens : le temps perdu chaque année en deuxièmes passages (≈ 9 600 h)</span></div>
+    <div><strong class="red">{{ fixable }}</strong><span class="muted">interventions bloquées débloquables cette semaine, sans rien commander · <a href="/board">voir</a></span></div>
+  </div>
+
+  <ol class="steps">
+    <li><b>E-mail reçu</b><span>sav@ Paris ou sav-lyon@</span></li>
+    <li><b>L'IA prépare</b><span>client, machine, contrat, pièces, technicien, réponse</span></li>
+    <li class="human"><b>Une personne valide</b><span>elle corrige si besoin, puis approuve</span></li>
+    <li><b>Le technicien part avec la pièce</b><span>une seule visite</span></li>
+  </ol>
+</section>
+
+<p class="eyebrow">02 · Essayez sur les vraies demandes</p>
+<h2>Cliquez sur un e-mail client</h2>
 <div class="kpis">
   <div><strong>{{ n(summary.inbox) }}</strong><span class="muted">demandes clients (sav@, 16–30 nov.)</span></div>
   <div><strong>{{ n(summary.waiting) }}</strong><span class="muted">interventions bloquées sur une pièce (1–5 déc.)</span></div>
@@ -26,7 +45,7 @@
   </form>
 </details>
 
-<h2>Boîte de réception</h2>
+<h3>Boîte de réception</h3>
 <p class="muted">Cliquez sur une demande pour la préparer.</p>
 <div class="overflow-auto">
 <table class="striped inbox">
