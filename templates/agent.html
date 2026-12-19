@@ -26,6 +26,11 @@
   form.type { display: flex; gap: .5rem; margin-top: 1rem; }
   form.type input { margin: 0; }
   form.type button { margin: 0; width: auto; }
+  .request { background: #fff; border-left: 4px solid #2e8b57; border-radius: .8rem; padding: .9rem 1.1rem; margin-top: 1rem;
+             box-shadow: 0 6px 20px -12px rgba(20,20,20,.35); animation: fade .3s ease-out; }
+  .request.none { border-left-color: #999; }
+  .request p { margin: .2rem 0; }
+  .stored h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
 </style>
 
 <p class="eyebrow">06 · L'agent vocal</p>
@@ -70,6 +75,7 @@
       <input id="typed" placeholder="Ou tapez la réponse du client…" autocomplete="off" disabled>
       <button type="submit" class="secondary" disabled>Envoyer</button>
     </form>
+    <div class="stored" id="stored"></div>
   </section>
 </div>
 
@@ -161,13 +167,66 @@ $("start").onclick = () => {
   agentTurn();
 };
 $("mic").onclick = () => { if (listening) recog.stop(); else listen(); };
+// Hang-up: Claude reads the call; if it is successful (visit agreed, or a colleague to call back), the request
+// is stored: server logs (like "Approuver") + this browser's localStorage, and the caller counts as called back.
+const REQ_KEY = "call-requests", CALLED_KEY = "callbacks-done";
+const loadJSON = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+const OUTCOME = { visite_acceptee: "Visite acceptée", rappel_collegue: "Un collègue rappelle",
+                  visite_deja_prevue: "Visite déjà prévue", sans_suite: "Sans suite" };
+const esc = t => String(t ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+function requestCard(r, when) {
+  return `<article class="request">
+    <p><strong>✅ Demande enregistrée</strong> · ${esc(OUTCOME[r.outcome])}
+      <span class="badge ${r.urgency === "P1" ? "P1" : ""}">${esc(r.urgency)}</span>
+      ${when ? `<span class="muted">· ${esc(when)}</span>` : ""}</p>
+    <p><strong>${esc(r.customer_name)}</strong>${r.city ? ` <span class="muted">· ${esc(r.city)}</span>` : ""} <span class="muted">· ${esc(r.phone)}</span></p>
+    ${r.machine ? `<p>${esc(r.machine)}${r.problem ? ` : ${esc(r.problem)}` : ""}</p>` : r.problem ? `<p>${esc(r.problem)}</p>` : ""}
+    ${r.visit_day ? `<p>Visite ${esc(r.visit_day)} avec ${esc(r.technician)}</p><p class="muted">${esc(r.billing)}</p>` : ""}
+    <p class="muted">${esc(r.summary)}</p>
+  </article>`;
+}
+
+function showStored() {
+  const list = loadJSON(REQ_KEY);
+  $("stored").innerHTML = list.length ? `<h2>Demandes créées par l'agent (${list.length})</h2>` +
+    list.slice().reverse().map(x => requestCard(x.request, x.at)).join("") : "";
+}
+
+async function endCall() {
+  if (turns.length < 3) { status("Appel terminé : rien à enregistrer."); return; }
+  status("L'agent rédige la demande…");
+  try {
+    const r = await fetch("/api/call/end", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: $("who").value, turns }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || "Erreur");
+    if (data.stored) {
+      const at = new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+      try {
+        localStorage.setItem(REQ_KEY, JSON.stringify([...loadJSON(REQ_KEY), { at, request: data.request }]));
+        localStorage.setItem(CALLED_KEY, JSON.stringify([...new Set([...loadJSON(CALLED_KEY), data.request.phone])]));
+      } catch {}
+      $("transcript").insertAdjacentHTML("beforeend", requestCard(data.request));
+      showStored();
+      status("Appel terminé : demande enregistrée (démo : rien n'est envoyé).");
+    } else {
+      $("transcript").insertAdjacentHTML("beforeend", `<article class="request none"><p><strong>${esc(OUTCOME[data.outcome])}</strong> : rien à enregistrer.</p>${data.summary ? `<p class="muted">${esc(data.summary)}</p>` : ""}</article>`);
+      status("Appel terminé : rien à enregistrer.");
+    }
+  } catch (e) {
+    status(e.message);
+  }
+}
+
 $("hangup").onclick = () => {
   live = false; speechSynthesis.cancel(); if (recog) try { recog.abort(); } catch {}
   ["mic", "hangup", "typed"].forEach(id => $(id).disabled = true);
   $("typeForm").querySelector("button").disabled = true;
   $("start").disabled = false; $("who").disabled = false;
-  status("Appel terminé (démo : rien n'est composé ni enregistré).");
+  endCall();
 };
+showStored();
 $("typeForm").onsubmit = e => { e.preventDefault(); if (listening) recog.abort(); customerSays($("typed").value); $("typed").value = ""; };
 $("who").onchange = () => {
   document.querySelectorAll("#callee [data-phone]").forEach(d => d.hidden = d.dataset.phone !== $("who").value);

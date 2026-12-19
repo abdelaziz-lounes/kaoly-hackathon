@@ -171,3 +171,38 @@ def call_agent(caller_file, turns):
     messages = [{"role": t["role"], "content": t["text"]} for t in turns if t.get("text", "").strip()]
     system = CALL_SYSTEM + json.dumps(caller_file, ensure_ascii=False)
     return _call("call_agent", "low", 2000, system, messages).strip()
+
+
+CALL_END_SYSTEM = """You read a finished phone call between the Brévane after-sales voice agent and a customer, and fill \
+in the request it produced. Only use what was said in the call.
+- outcome: "visite_acceptee" if the customer agreed to the technician's visit offered by the agent; \
+"rappel_collegue" if a colleague must call back (invoice, quote, or anything the agent could not handle); \
+"visite_deja_prevue" if the agent only confirmed a visit already planned; "sans_suite" otherwise (nothing agreed, \
+hung up early, wrong number).
+- machine: the machine the call was about, from the list; "aucun" if not clear.
+- problem: the problem in a few French words, as the customer described it ("" if none).
+- urgency: P1 = cold or cooking stopped, food at risk; P2 = working badly; P3 = minor or a question.
+- business_name: the business name the customer gave, if any ("" otherwise).
+- summary: one short French sentence for the desk: what was agreed. Plain words, no ids or codes."""
+
+
+def summarize_call(turns, machine_labels):
+    """The request a finished call produced. machine_labels: the customer's machines, as the enum Claude picks from."""
+    schema = {
+        "type": "object",
+        "properties": {
+            "outcome": {"type": "string", "enum": ["visite_acceptee", "rappel_collegue", "visite_deja_prevue", "sans_suite"]},
+            "machine": {"type": "string", "enum": machine_labels + [NONE]},
+            "problem": {"type": "string"},
+            "urgency": {"type": "string", "enum": ["P1", "P2", "P3"]},
+            "business_name": {"type": "string"},
+            "summary": {"type": "string"},
+        },
+        "required": ["outcome", "machine", "problem", "urgency", "business_name", "summary"],
+        "additionalProperties": False,
+    }
+    call = "\n".join(f'{"Agent" if t["role"] == "assistant" else "Client"} : {t["text"]}' for t in turns if t.get("text"))
+    try:
+        return json.loads(_call("summarize_call", "low", 3000, CALL_END_SYSTEM, call, schema))
+    except json.JSONDecodeError as e:
+        raise AIError("La réponse de l'IA est illisible. Réessayez.") from e

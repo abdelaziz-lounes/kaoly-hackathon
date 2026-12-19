@@ -144,3 +144,28 @@ def api_call(payload: CallIn):
         return {"say": ai.call_agent(file, turns)}
     except ai.AIError as e:
         raise HTTPException(502, str(e))
+
+
+# A call is successful when it leaves something to do: a visit agreed, or a colleague to call back.
+SUCCESS = {"visite_acceptee", "rappel_collegue"}
+
+
+@app.post("/api/call/end")
+def api_call_end(payload: CallIn):
+    """Hang-up: Claude reads the call; a successful call is stored as a request.
+    Like /api/approve, no database: the request goes to the logs, and the page keeps it in localStorage."""
+    c = brain.callback(payload.phone)
+    if c is None:
+        raise HTTPException(404, "Numéro inconnu dans la liste des appels à rappeler.")
+    if not any(t.get("role") == "user" and t.get("text", "").strip() not in ("", "Allô ?") for t in payload.turns):
+        return {"stored": False, "outcome": "sans_suite", "request": None}
+    labels = [brain.machine_label(m) for m in brain.machines(c["customer"])] if c["customer"] else []
+    try:
+        summary = ai.summarize_call(payload.turns[-40:], labels)
+    except ai.AIError as e:
+        raise HTTPException(502, str(e))
+    if summary["outcome"] not in SUCCESS:
+        return {"stored": False, "outcome": summary["outcome"], "request": None, "summary": summary["summary"]}
+    request = brain.call_request(payload.phone, summary)
+    print(json.dumps({"call_request": request, "turns": payload.turns}, ensure_ascii=False), flush=True)
+    return {"stored": True, "outcome": summary["outcome"], "request": request}
