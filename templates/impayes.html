@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Factures impayées{% endblock %}
+{% set NATURE = {"intervention": "Intervention", "contrat": "Contrat", "installation": "Installation", "acompte": "Acompte",
+                 "vente_materiel": "Vente de matériel", "reparation": "Réparation"} %}
+{% macro day(iso) %}{{ iso[8:10] }}/{{ iso[5:7] }}/{{ iso[:4] }}{% endmacro %}
+{% block content %}
+<style>
+  article.job .letter { grid-column: 1 / -1; }
+  .letter textarea { font-size: .9rem; margin-bottom: .5rem; }
+  .letter button { width: auto; }
+  .doubt { color: var(--amber); font-weight: 600; font-size: .875rem; }
+</style>
+<p class="eyebrow">06 · La trésorerie</p>
+<hgroup>
+  <h1>Factures impayées</h1>
+  <p>Au lundi 1<sup>er</sup> décembre : les clients en retard de paiement, les plus grosses dettes d'abord. Une seule relance
+    par client pour toutes ses factures, à la bonne étape, rédigée par Claude. Une personne la relit et la valide : rien ne part seul.</p>
+</hgroup>
+
+<!-- Impact banner: figures straight from brain.json (scripts/build_brain.py, build_unpaid). -->
+<section class="impact fade-in">
+  <p><span class="big">{{ "%.2f" | format(summary.total / 1000000) | replace(".", ",") }} M€</span> de factures échues et non payées, chez {{ summary.debtors | num }} clients</p>
+  <p class="sub">{{ summary.over_180 | euros }} en retard de plus de 6 mois · {{ summary.reminders_sent | num }} relances écrites à la main en 2 ans, une facture à la fois ·
+    {{ summary.doubts }} factures ({{ summary.doubts_total | euros }}) à corriger avant de relancer : facturées hors contrat alors que la machine est sous contrat</p>
+</section>
+
+<div class="jobs">
+{% for d in debtors %}
+  <article class="job" data-id="{{ d.customer }}">
+    <div class="when">
+      <span class="badge {{ 'P1' if d.step == 3 else '' }}">{{ steps[d.step] }}</span><br>
+      <strong>{{ d.total | euros }}</strong><br>
+      <span class="muted">{{ d.invoices | length }} facture{{ "s" if d.invoices | length > 1 }}, la plus ancienne en retard de {{ d.oldest_days }} jours</span>
+    </div>
+    <div class="what">
+      <strong>{{ d.name }}</strong> <span class="muted">· {{ d.city }}{% if d.agency %} · {{ d.agency }}{% endif %}</span><br>
+      {% for i in d.invoices[:3] %}
+      <span class="muted">{{ NATURE.get(i.nature, i.nature) }} du {{ day(i.date) }} · {{ i.ttc | euros(true) }} · {{ i.days_late }} jours de retard
+        {%- if i.reminders %} · déjà {{ i.reminders }} relance{{ "s" if i.reminders > 1 }}{% endif %}</span><br>
+      {% endfor %}
+      {% if d.invoices | length > 3 %}<span class="muted">et {{ d.invoices | length - 3 }} autre{{ "s" if d.invoices | length > 4 }}</span><br>{% endif %}
+      {% for i in d.invoices if i.contract_doubt %}
+      <span class="doubt">⚠ {{ NATURE.get(i.nature, i.nature) }} du {{ day(i.date) }} ({{ i.ttc | euros(true) }}) facturée hors contrat, mais la machine est sous contrat {{ i.contract_doubt }} : à corriger, pas à relancer</span><br>
+      {% endfor %}
+    </div>
+    <div class="fix order">
+      <span class="muted">À : {{ d.to or "adresse à trouver" }}</span>
+      <button class="draft">✍️ Rédiger la relance</button>
+      <small class="err" hidden></small>
+    </div>
+    <div class="letter" hidden>
+      <p class="muted subject"></p>
+      <textarea rows="14" aria-label="Relance à relire"></textarea>
+      <button class="approve">Valider l'envoi</button>
+    </div>
+  </article>
+{% endfor %}
+</div>
+
+<details>
+  <summary>Les {{ to_fix | length }} factures à corriger avant toute relance ({{ summary.doubts_total | euros }})</summary>
+  <p class="muted">Visites facturées sans contrat, alors que le parc met la machine sous contrat. Relancer ces clients, c'est recevoir
+    « nous sommes sous contrat » en retour (421 réponses de ce type à compta@) : on corrige la facture d'abord.</p>
+  <ul>
+  {% for i in to_fix %}
+    <li>{{ i.name }} <span class="muted">· {{ i.city }} · intervention du {{ day(i.date) }} · {{ i.ttc | euros(true) }} · contrat {{ i.contract_doubt }}</span></li>
+  {% endfor %}
+  </ul>
+</details>
+
+<script>
+// Claude drafts one reminder per customer; the person edits it, then approves. Nothing is sent:
+// approved reminders go to the server log and stay marked here (localStorage, "Relance validée (démo)").
+const DONE_KEY = "reminders-approved";
+const loadDone = () => { try { return JSON.parse(localStorage.getItem(DONE_KEY)) || []; } catch { return []; } };
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
+  .then(async r => { const data = await r.json(); if (!r.ok) throw new Error(data.detail || "Erreur"); return data; });
+
+function showDone() {
+  const ids = loadDone();
+  document.querySelectorAll("article.job").forEach(row => {
+    if (!ids.includes(row.dataset.id)) return;
+    const button = row.querySelector("button.draft");
+    button.textContent = "Relance validée (démo)";
+    button.classList.add("ok");
+    button.disabled = true;
+    row.querySelector(".letter").hidden = true;
+  });
+}
+
+document.querySelectorAll("button.draft").forEach(button => {
+  button.onclick = async () => {
+    const row = button.closest("article"), letter = row.querySelector(".letter"), err = row.querySelector(".err");
+    button.disabled = true;
+    err.hidden = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "Claude rédige…";
+    try {
+      const data = await post("/api/relance", {customer: row.dataset.id});
+      letter.dataset.to = data.to;
+      letter.dataset.subject = data.subject;
+      letter.querySelector(".subject").textContent = `À : ${data.to} · Objet : ${data.subject}`;
+      letter.querySelector("textarea").value = data.body;
+      letter.hidden = false;
+      button.textContent = "Rédiger à nouveau";
+    } catch (e) {
+      button.textContent = "✍️ Rédiger la relance";
+      err.textContent = e.message;
+      err.hidden = false;
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+  };
+});
+
+document.querySelectorAll("button.approve").forEach(button => {
+  button.onclick = async () => {
+    const row = button.closest("article"), letter = row.querySelector(".letter");
+    button.disabled = true;
+    try {
+      await post("/api/relance/approve", {customer: row.dataset.id, to: letter.dataset.to || "",
+        subject: letter.dataset.subject || "", body: letter.querySelector("textarea").value});
+      localStorage.setItem(DONE_KEY, JSON.stringify([...new Set([...loadDone(), row.dataset.id])]));
+      showDone();
+    } catch (e) {
+      letter.querySelector(".subject").textContent = e.message;
+      button.disabled = false;
+    }
+  };
+});
+showDone();
+</script>
+{% endblock %}

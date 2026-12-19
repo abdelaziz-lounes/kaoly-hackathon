@@ -1,4 +1,5 @@
-"""The AI steps: read a breakdown email, draft the French reply, and the voice agent that calls back missed callers.
+"""The AI steps: read a breakdown email, draft the French reply, the voice agent that calls back missed callers,
+and the payment reminder for a customer who owes overdue invoices.
 
 Everything else (customers, parts, stock, technicians, contracts) is a plain lookup in brain.py.
 Both calls log what they send and receive to stdout, which shows up in the Vercel logs.
@@ -142,6 +143,26 @@ Do not promise anything not in the facts. Sign "Le service après-vente Brévane
 def draft_reply(facts):
     """facts: email, customer, machine, fault, urgency, technician, day, billing. Returns the French draft."""
     return _call("draft_reply", "low", 4000, REPLY_SYSTEM, json.dumps(facts, ensure_ascii=False)).strip()
+
+
+REMINDER_SYSTEM = """You write a payment reminder email from the accounts department of Brévane Froid & Cuisine \
+(refrigeration and kitchen equipment for restaurants, Paris and Lyon). A person in accounts reads and edits your draft \
+before anything is sent.
+
+Write in French, "vous", plain text, no subject line, under 170 words. One email covers all the overdue invoices given: \
+list each on its own line (number, date, amount, exactly as given), then the total. The tone follows "step":
+0 = first reminder: courteous, assume an oversight;
+1 = second reminder: firmer, ask for the payment or a payment date;
+2 = last reminder before formal notice: ask for payment by the deadline given;
+3 = formal notice ("mise en demeure"): formal, payment by the deadline given, otherwise legal recovery; recall the \
+late-payment penalties and the fixed 40 € recovery fee per invoice (article L441-10 du Code de commerce).
+At steps 0 to 2, offer to agree a payment schedule by replying to this email. Greet the contact by name if one is given. \
+Never invent an amount, a date or a fact that is not given. Sign "Le service comptable, Brévane Froid & Cuisine"."""
+
+
+def draft_reminder(facts):
+    """facts: customer, contact, step, today, deadline, invoices, total. Returns the French draft."""
+    return _call("draft_reminder", "low", 4000, REMINDER_SYSTEM, json.dumps(facts, ensure_ascii=False)).strip()
 
 
 CALL_SYSTEM = """You are the voice agent of the Brévane Froid & Cuisine after-sales desk (refrigeration and kitchen \

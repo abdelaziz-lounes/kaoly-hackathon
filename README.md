@@ -42,7 +42,8 @@ Two screens that do the searching the refused hires would have done. Claude does
 2. **The Monday board** (`Pièces en attente`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
 3. **The sales box, "Pendant que vous y êtes"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
 4. **Missed calls to call back** (`Appels à rappeler`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made.
-5. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
+5. **Unpaid invoices** (`Impayés`, `/impayes`). On Monday 1 Dec, **€1.94M** of invoices are past due across 1,008 customers, €715k of it for more than 6 months. Today `compta@` writes one reminder per invoice, by hand (16,864 in two years). The page lists the 40 biggest debtors. For each, Claude drafts **one** email covering all their overdue invoices, at the next step of the ladder Brévane already uses (relance, 2e relance, dernière relance, mise en demeure), to the address that already receives the reminders. It leaves out the **112 invoices (€33,920)** billed as "no contract" while the installed-base file puts the machine under one: those must be corrected, not chased.
+6. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
 ## Try it on the event dataset
 
@@ -54,6 +55,7 @@ Two screens that do the searching the refused hires would have done. Claude does
 | **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approuver** stays off until you do. |
 | **Your own email.** Open **Coller un e-mail reçu** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a French message says what to add, with a **Réessayer** button. |
 | Open **Pièces en attente** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
+| Open **Impayés**, click **Rédiger la relance** on the first customer | Maison Dorée Nord 29 owes €67,520 on 7 invoices, 4 reminders already sent: in about 30 s, one formal notice listing the 7 invoices and the total, ready to edit, then **Valider l'envoi**. Nothing is sent. |
 | Open **Appels à rappeler** | 36 numbers that called between 16 and 30 Nov and were never called back. The one new breakdown comes first; a known caller shows the customer and their last job. |
 
 **Tested on 10 more real emails** (5 Paris, 5 Lyon), each compared with the job the dataset opened from that email ([issue #9](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/9)):
@@ -71,6 +73,7 @@ Two screens that do the searching the refused hires would have done. Claude does
 | One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | Claude fills the card in 5–10 s (measured live on 11 emails). The agent checks it and clicks **Approuver**. |
 | Jobs blocked on a spare part this week | 43 waiting for a delivery | 21 unblocked today from stock Brévane already owns |
 | Second trips caused by a missing part | About 4,000 a year (72% of about 5,600) | Estimate: a third fewer frees about 1,340 visits a year, **about €290k/yr of billable capacity** at the €219 average breakdown invoice, with no hiring |
+| Overdue invoices | €1.94M past due on 1 Dec (1,008 customers, €715k over 6 months). 16,864 reminders written by hand, one invoice at a time: 3 h a day for the one collections officer (interview `11`) | One reminder per customer for all their invoices, at the right step, drafted by Claude in about 30 s. 112 invoices (€33,920) flagged to correct before anyone chases them |
 | Leak checks offered to out-of-contract machines | 0 of 3,321 (about €476k) | Offered while the technician is on site (19 of this week's 190 jobs) |
 
 **Deployable on Monday:** it reads only exports Brévane already has (customers from Sellsy and EBP, the installed-base file, warehouse and van stock, visit history) plus the shared inbox. No new hardware, nothing above the €10k approval line, nobody to hire. It only drafts: a person approves every reply and every hand-off.
@@ -181,6 +184,7 @@ The full design, with the reasons for each choice: [`docs/ARCHITECTURE.md`](docs
 - Lyon jobs have no fault code in the data, so the fault on a Lyon email is Claude's reading only.
 - The right spare part is in our top 3 suggestions 55% of the time on past repairs (fault + brand + machine type). That is why they are shown as suggestions.
 - A missed call leaves the list once the number gets an answered call or the customer gets a new job. Numbers that are not in the CRM stay unknown (18 of the 36).
+- Unpaid invoices: the contract check needs the visit behind the invoice, which only Paris invoices carry; Lyon invoices are not checked. A customer's next step is taken from the reminders already sent on their invoices.
 - Demo only: nothing is sent, and approvals live in your browser, so another person does not see them.
 
 ## Run it locally (optional, the live URL is the reference)
