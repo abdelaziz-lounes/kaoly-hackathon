@@ -60,6 +60,13 @@
     table.inbox tbody tr { cursor: pointer; transition: background .15s; }
     table.inbox tbody tr:hover td { background: var(--ice-100); }
     td.preview { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Phone: the 5-column inbox was 1022 px wide, so the message was off screen. Keep date + message. */
+    @media (max-width: 768px) {
+      table.inbox { table-layout: fixed; }
+      table.inbox :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
+      table.inbox th:first-child { width: 7.5rem; }
+      td.preview { max-width: none; }
+    }
 
     /* Desk: AI pipeline, then the request card */
     .pipeline { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
