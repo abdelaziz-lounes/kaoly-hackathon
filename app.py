@@ -28,10 +28,32 @@ def board(request: Request):
     waiting.sort(key=lambda j: (j["priority"], j["date"], j["slot"]))  # P1 first, then by day
     kinds = [j["fix_today"]["kind"] for j in waiting]
     counts = {k: kinds.count(k) for k in ("warehouse", "van", "transfer", "order")}
+    offers = sales_offers()
     return templates.TemplateResponse(
         request, "board.html",
-        {"jobs": waiting, "counts": counts, "fixable": counts["warehouse"] + counts["van"]},
+        {"jobs": waiting, "counts": counts, "fixable": counts["warehouse"] + counts["van"],
+         "offers": offers, "offer_counts": {k: len(v) for k, v in offers.items()},
+         "offer_jobs": sum(1 for j in brain.BRAIN["board"] if j["sales_flags"]),
+         "total_jobs": len(brain.BRAIN["board"])},
     )
+
+
+# Leak-check price per visit (issue #12): Paris = Gennevilliers, Lyon = Vénissieux.
+LEAK_CHECK_PRICE = {"Gennevilliers": 145, "Vénissieux": 135}
+
+
+def sales_offers():
+    """'While you're there' offers on this week's planned jobs, grouped by kind, from board[].sales_flags.
+    A salesperson approves each one; nothing is sent."""
+    offers = {"leak_check": [], "contract": [], "r404a": []}
+    for job in sorted(brain.BRAIN["board"], key=lambda j: (j["date"], j["slot"])):
+        for flag in job["sales_flags"]:
+            offers[flag].append({
+                "id": f'{job["id"]}-{flag}', "job": job,
+                "price": LEAK_CHECK_PRICE[job["agency"]] if flag == "leak_check" else None,
+                "breakdowns": brain.BRAIN["customers"][job["customer"]]["breakdowns_24m"],
+            })
+    return offers
 
 
 # ---------- API (owner A): the page calls these with fetch() ----------

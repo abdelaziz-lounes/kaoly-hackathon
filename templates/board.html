@@ -10,6 +10,7 @@
 
 <p class="headline"><strong>{{ fixable }}</strong> interventions débloquables aujourd'hui sans rien commander
   <span class="muted">sur {{ jobs | length }} en attente d'une pièce</span></p>
+<p class="muted"><a href="#ventes">Pendant que vous y êtes : {{ offer_counts.values() | sum }} offres à proposer sur les visites de la semaine ↓</a></p>
 
 <!-- Filters: one chip per way to get the part. Counts come straight from brain.json. -->
 <div class="chips" role="group" aria-label="Filtrer">
@@ -44,6 +45,36 @@
   </article>
 {% endfor %}
 </div>
+
+<!-- Sales box: offers on machines we already visit this week. A salesperson approves each one. -->
+{% set OFFER = {
+  "leak_check": "Contrôle d'étanchéité obligatoire dû, pas de contrat",
+  "contract": "Client avec 6 pannes ou plus en 24 mois, pas de contrat sur cette machine",
+  "r404a": "Fluide R404A (en voie d'interdiction) : devis de remplacement",
+} %}
+<section id="ventes">
+  <h2>Pendant que vous y êtes</h2>
+  <p class="muted">{{ offer_counts.values() | sum }} offres repérées sur {{ offer_jobs }} des {{ total_jobs }} visites prévues cette semaine. Un commercial valide chaque proposition ; rien n'est envoyé.</p>
+  {% for kind, label in OFFER.items() %}
+  <details>
+    <summary><strong>{{ offer_counts[kind] }}</strong> · {{ label }}</summary>
+    <ul class="offers">
+    {% for o in offers[kind] %}
+      <li data-id="{{ o.id }}">
+        <span>
+          {{ o.job.date[8:10] }}/{{ o.job.date[5:7] }} · <strong>{{ o.job.customer_name }}</strong>
+          <span class="muted">· {{ o.job.machine_label }} <span class="code">{{ o.job.machine }}</span></span><br>
+          {%- if kind == "leak_check" %} Contrôle d'étanchéité dû, pas de contrat : <strong>{{ o.price }} €</strong>
+          {%- elif kind == "contract" %} {{ o.breakdowns }} pannes en 24 mois, pas de contrat : proposer un contrat d'entretien
+          {%- else %} Machine au R404A : proposer un devis de remplacement{% endif %}
+        </span>
+        <button class="propose outline">Proposer</button>
+      </li>
+    {% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
+</section>
 
 <script>
 // One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Enregistré (démo)").
@@ -80,5 +111,25 @@ document.querySelectorAll("button.chip").forEach(chip => {
   };
 });
 showValidated();
+
+// Sales box: same idea, one click per offer, kept in localStorage.
+const OFFERS_KEY = "sales-proposed";
+const loadOffers = () => { try { return JSON.parse(localStorage.getItem(OFFERS_KEY)) || []; } catch { return []; } };
+function showProposed() {
+  const ids = loadOffers();
+  document.querySelectorAll("ul.offers li").forEach(li => {
+    if (!ids.includes(li.dataset.id)) return;
+    const button = li.querySelector("button.propose");
+    button.textContent = "Enregistré (démo)";
+    button.disabled = true;
+  });
+}
+document.querySelectorAll("button.propose").forEach(button => {
+  button.onclick = () => {
+    try { localStorage.setItem(OFFERS_KEY, JSON.stringify([...new Set([...loadOffers(), button.closest("li").dataset.id])])); } catch {}
+    showProposed();
+  };
+});
+showProposed();
 </script>
 {% endblock %}
