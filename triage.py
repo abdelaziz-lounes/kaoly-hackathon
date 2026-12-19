@@ -1,12 +1,10 @@
 """One email, step by step (docs/ARCHITECTURE.md): lookups in brain.py, two Claude calls in ai.py."""
-from datetime import date
-
 import ai
 import brain
 
 
 class NotFound(Exception):
-    """Shown to the user as is, so the message is in French."""
+    """Shown to the user as is, so the message is in plain English."""
 
 
 def run(email_id=None, sender="", subject="", body=""):
@@ -14,7 +12,7 @@ def run(email_id=None, sender="", subject="", body=""):
     if email_id:
         m = brain.get_email(email_id)
         if not m:
-            raise NotFound(f"Le message {email_id} n'est pas dans la boîte de réception.")
+            raise NotFound(f"Message {email_id} is not in the inbox.")
         email = {"id": m["id"], "date": m["date"], "from": m["de"], "subject": m["objet"], "body": m["corps"],
                  "box": m["boite"]}
     else:
@@ -25,8 +23,8 @@ def run(email_id=None, sender="", subject="", body=""):
     # 1. Who may have written: lookups only.
     ids = brain.find_customers(email["from"], email["subject"], email["body"], box_agency)
     if not ids:
-        raise NotFound("Aucun client ne correspond à cet expéditeur ni au nom dans le message. "
-                       "Ajoutez le nom du restaurant dans le message.")
+        raise NotFound("No customer matches this sender or a name in the message. "
+                       "Add the restaurant's name to the message.")
     candidates = [{**brain.customer(cid), "past_requests": brain.past_requests(email["from"], cid),
                    "machines": [brain.machine_card(x) for x in brain.machines(cid)][:40]}
                   for cid in ids]
@@ -34,7 +32,7 @@ def run(email_id=None, sender="", subject="", body=""):
     # 2. Claude reads the email and picks the customer, the machine, the fault and the urgency.
     read = ai.read_email({k: email[k] for k in ("from", "subject", "body")}, candidates, brain.fault_codes())
     if not read["customer_id"]:
-        raise NotFound("L'IA n'a pas pu choisir le client parmi les candidats. Traitez ce message à la main.")
+        raise NotFound("The AI could not choose the customer among the candidates. Handle this message by hand.")
     cust = brain.customer(read["customer_id"])
     machines = brain.machines(cust["id"])
     machine = next((x for x in machines if x["id"] == read["machine_id"]), None)
@@ -61,7 +59,7 @@ def run(email_id=None, sender="", subject="", body=""):
         "fault": fault["label"],
         "urgency": read["urgency"],
         "technician": tech and tech["name"],
-        "day": _french_day(day),
+        "day": brain.say_day(day.isoformat()),
         "billing": billing,
     })
 
@@ -81,11 +79,3 @@ def run(email_id=None, sender="", subject="", body=""):
         "reply": reply,
     }
 
-
-DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-          "novembre", "décembre"]
-
-
-def _french_day(d: date):
-    return f"{DAYS[d.weekday()]} {d.day} {MONTHS[d.month - 1]}"

@@ -37,7 +37,7 @@ flowchart LR
 
     J --> BR
     U["Desk agent /<br/>dispatcher"] -->|"email"| APP
-    APP -->|"customer, machine, contract,<br/>top-3 parts, technician,<br/>French draft"| U
+    APP -->|"customer, machine, contract,<br/>top-3 parts, technician,<br/>draft reply"| U
     U -->|"Approve<br/>(recorded, nothing sent)"| APP
 ```
 
@@ -94,7 +94,7 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
    - Confort: parts are billed;
    - Premium: nothing is billed;
    - travel and leak checks are always included under a contract.
-6. **Draft the reply** (`ai.draft_reply`). Claude writes the French reply.
+6. **Draft the reply** (`ai.draft_reply`). Claude writes the reply.
 7. **A person approves.** The page shows a pre-filled request card and an editable reply. **Approve** calls `/api/approve`, which logs it and marks it approved. Nothing is sent.
 
 ## The two Claude calls (`ai.py`)
@@ -107,7 +107,7 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 
 ## Screen rules (from the organisers' skills)
 
-- **French on screen.** Desk agents and dispatchers work in French.
+- **English on screen.** Switched from French on 19 Dec at 16:15; the customers' emails and names stay in French, as in the data.
 - **No raw codes on their own.**
   - Show "Sonde de régulation, dans le camion de Maxime Dupuis", not `SONDE-UNI-100`.
   - Show "à commander", not `piece_a_commander`.
@@ -170,7 +170,7 @@ On the live app, the 26 Nov email must give:
 - customer `CLI-12470` (the signature is its contact; 8 other customers share the address) and its display case `EQ-133265`;
 - `SONDE-UNI-100` in Maxime Dupuis's van (E048), visit on Friday 27 Nov;
 - `REGUL-POL-100` at the Gennevilliers warehouse; billing "Contrat Confort : … pièces facturées";
-- a French draft;
+- a draft reply;
 - an Approve button that works.
 
 Before submitting, run `scripts/check_submission.py --url <live URL>`. It checks that no `localhost` URL is left in the code, that the README has a diagram and that the URL answers.

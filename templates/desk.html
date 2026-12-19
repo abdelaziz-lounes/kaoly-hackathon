@@ -2,26 +2,26 @@
 {% block content %}
 <!-- Two panes, like a mail client: the inbox with search and filters on the left, the prepared request on the right. -->
 <div class="mailbox">
-  <aside class="mail-list" aria-label="Boîte de réception">
+  <aside class="mail-list" aria-label="Inbox">
     <div class="mail-tools">
       <div class="mail-title">
-        <h1>Demandes clients</h1>
+        <h1>Customer requests</h1>
         <span class="muted"><span id="shown">{{ inbox | length }}</span> / {{ inbox | length }}</span>
       </div>
-      <input id="search" type="search" placeholder="Rechercher : client, panne, machine…" aria-label="Rechercher">
+      <input id="search" type="search" placeholder="Search: customer, fault, machine…" aria-label="Search">
       <div class="seg" data-filter="agency">
-        <button class="on" data-value="all">Toutes</button><button data-value="Paris">Paris</button><button data-value="Lyon">Lyon</button>
+        <button class="on" data-value="all">All</button><button data-value="Paris">Paris</button><button data-value="Lyon">Lyon</button>
       </div>
       <div class="seg" data-filter="status">
-        <button class="on" data-value="all">Tout</button><button data-value="todo">À traiter</button><button data-value="done">Validées</button>
+        <button class="on" data-value="all">All</button><button data-value="todo">To do</button><button data-value="done">Approved</button>
       </div>
       <details id="paste-box">
-        <summary>Coller un e-mail reçu</summary>
+        <summary>Paste an email you received</summary>
         <form id="paste">
-          <input name="from" type="email" placeholder="Expéditeur (ex. gerance@restaurant.fr)" required>
-          <input name="subject" placeholder="Objet" required>
-          <textarea name="body" rows="3" placeholder="Message du client" required></textarea>
-          <button type="submit">Analyser</button>
+          <input name="from" type="email" placeholder="Sender (e.g. manager@restaurant.fr)" required>
+          <input name="subject" placeholder="Subject" required>
+          <textarea name="body" rows="3" placeholder="Customer's message" required></textarea>
+          <button type="submit">Analyse</button>
         </form>
       </details>
     </div>
@@ -40,16 +40,16 @@
       </li>
     {% endfor %}
     </ul>
-    <p id="empty" class="muted" hidden>Aucune demande ne correspond.</p>
+    <p id="empty" class="muted" hidden>No request matches.</p>
   </aside>
 
   <!-- Filled by the script below after POST /api/triage. -->
   <section id="result" class="mail-detail" aria-live="polite">
     <div class="placeholder">
-      <p class="eyebrow">Bureau SAV · IA</p>
-      <h2>Choisissez une demande à gauche.</h2>
-      <p class="muted">L'IA retrouve le client, la machine et le contrat, prévoit la pièce et choisit le technicien qui l'a déjà dans son camion.
-        Vous vérifiez, puis vous approuvez : rien ne part sans vous.</p>
+      <p class="eyebrow">After-sales desk · AI</p>
+      <h2>Pick a request on the left.</h2>
+      <p class="muted">The AI finds the customer, the machine and the contract, plans the spare part and picks the technician who already has it in their van.
+        You check, then you approve: nothing goes out without you.</p>
     </div>
   </section>
 </div>
@@ -79,42 +79,42 @@ function showInboxMarks() {
 
 // Escape every value that comes from data or from Claude before it goes into HTML.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
-const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
-// " · 15,39 € HT", or nothing when the catalogue has no price for that part.
-const euros = n => typeof n === "number" ? ` · ${n.toLocaleString("fr-FR", {style: "currency", currency: "EUR"})} HT` : "";
+const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long"});
+// " · €15.39 excl. VAT", or nothing when the catalogue has no price for that part.
+const euros = n => typeof n === "number" ? ` · ${n.toLocaleString("en-GB", {style: "currency", currency: "EUR"})} excl. VAT` : "";
 
 function whereText(w) {
   if (!w) return "";
   switch (w.kind) {
-    case "van": return `dans le camion de ${esc(w.tech_name)} (${w.qty})`;
-    case "warehouse": return `au magasin de ${esc(w.site)} (${w.qty})`;
-    case "transfer": return `transfert depuis ${esc(w.site)} (${w.qty}) ou commande`;
-    default: return "à commander";
+    case "van": return `in ${esc(w.tech_name)}'s van (${w.qty})`;
+    case "warehouse": return `at the ${esc(w.site)} warehouse (${w.qty})`;
+    case "transfer": return `transfer from ${esc(w.site)} (${w.qty}) or order`;
+    default: return "to order";
   }
 }
 
 // The steps of /api/triage, shown while the request runs. Nothing is faked: all steps stay pending
 // until the real answer arrives, then each one is ticked with the value the API actually returned.
 const STEPS = [
-  ["Lecture de l'e-mail", d => `urgence ${esc(d.urgency)} · ${esc(d.fault?.label)}`],
-  ["Client", d => esc(d.customer?.name)],
-  ["Machine", d => { const m = d.machines.find(m => m.id === d.machine_id); return m ? `${esc(m.type)} ${esc(m.brand)}` : "à choisir"; }],
-  ["Contrat", d => d.contract ? esc(d.contract.tier) : "sans contrat"],
-  ["Pièces probables", d => `${d.parts.length} suggérées d'après l'historique`],
-  ["Technicien qui a la pièce", d => d.technician ? esc(d.technician.name) : "à planifier"],
-  ["Réponse au client rédigée", () => "en français, modifiable"],
+  ["Reading the email", d => `urgency ${esc(d.urgency)} · ${esc(d.fault?.label)}`],
+  ["Customer", d => esc(d.customer?.name)],
+  ["Machine", d => { const m = d.machines.find(m => m.id === d.machine_id); return m ? `${esc(m.type)} ${esc(m.brand)}` : "to choose"; }],
+  ["Contract", d => d.contract ? esc(d.contract.tier) : "no contract"],
+  ["Likely spare parts", d => `${d.parts.length} suggested from past repairs`],
+  ["Technician who has the part", d => d.technician ? esc(d.technician.name) : "to schedule"],
+  ["Reply to the customer drafted", () => "editable"],
 ];
 
 function showPipeline() {
   result.innerHTML = `<article class="fade-in">
-    <div class="ai-head"><p class="ai-label">Analyse par l'IA</p><span class="timer">0,0 s</span></div>
+    <div class="ai-head"><p class="ai-label">AI analysis</p><span class="timer">0.0 s</span></div>
     <ol class="pipeline">${STEPS.map(([label], i) => `<li class="${i ? "" : "active"}">${label}</li>`).join("")}</ol>
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div></article>`;
   // Real elapsed time, stopped when the answer arrives: the person sees how long the AI took.
   const clock = result.querySelector(".timer"), t0 = performance.now();
   clearInterval(timer);
   timer = setInterval(() => {
-    clock.textContent = `${((performance.now() - t0) / 1000).toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1})} s`;
+    clock.textContent = `${((performance.now() - t0) / 1000).toLocaleString("en-GB", {minimumFractionDigits: 1, maximumFractionDigits: 1})} s`;
   }, 100);
 }
 
@@ -122,7 +122,7 @@ async function tickPipeline(d) {
   const items = result.querySelectorAll(".pipeline li");
   for (const [i, [label, value]] of STEPS.entries()) {
     items[i].className = "done";
-    items[i].innerHTML = `${label} : <b>${value(d)}</b>`;
+    items[i].innerHTML = `${label}: <b>${value(d)}</b>`;
     await new Promise(r => setTimeout(r, 180));  // short pause so the eye can follow each step
   }
 }
@@ -137,7 +137,7 @@ async function triage(payload) {
     });
     const data = await res.json().catch(() => ({}));
     clearInterval(timer);
-    if (!res.ok) throw new Error(data.detail || "Le service d'analyse ne répond pas.");
+    if (!res.ok) throw new Error(data.detail || "The analysis service is not responding.");
     current = data;
     const seconds = (performance.now() - t0) / 1000;
     await tickPipeline(data);
@@ -145,7 +145,7 @@ async function triage(payload) {
     result.scrollTop = 0;  // the pane scrolls on its own: always open a new card at its top
   } catch (err) {
     clearInterval(timer);
-    result.innerHTML = `<article class="error fade-in"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
+    result.innerHTML = `<article class="error fade-in"><p>${esc(err.message)}</p><button id="retry" class="secondary">Try again</button></article>`;
     document.getElementById("retry").onclick = () => triage(payload);
   }
 }
@@ -153,13 +153,13 @@ async function triage(payload) {
 // The decision the person approves, in one line: who goes, when, and whether the likeliest part is already at hand.
 function decision(d) {
   const t = d.technician, top = d.parts[0], w = top?.where || {kind: "order"};
-  const who = t ? `<b>${esc(t.name)}</b> · ${day(t.day)}` : "<b>Technicien à planifier</b>";
+  const who = t ? `<b>${esc(t.name)}</b> · ${day(t.day)}` : "<b>Technician to schedule</b>";
   const lines = {
-    van: w.tech_id === t?.id ? "La pièce la plus probable est déjà dans son camion : une seule visite."
-                             : `Pièce dans le camion de ${esc(w.tech_name)} : à récupérer avant la visite.`,
-    warehouse: `Pièce au magasin de ${esc(w.site)} : à prendre avant la visite.`,
-    transfer: `Pièce à faire venir de ${esc(w.site)} avant la visite.`,
-    order: "Pièce à commander avant la visite.",
+    van: w.tech_id === t?.id ? "The likeliest part is already in their van: one visit only."
+                             : `Part in ${esc(w.tech_name)}'s van: pick it up before the visit.`,
+    warehouse: `Part at the ${esc(w.site)} warehouse: collect it before the visit.`,
+    transfer: `Part to bring over from ${esc(w.site)} before the visit.`,
+    order: "Part to order before the visit.",
   };
   const ok = w.kind === "van" || w.kind === "warehouse";
   return `<div class="decision ${ok ? "ok" : "warn"}"><span class="decision-icon">${ok ? "✓" : "!"}</span>
@@ -167,7 +167,7 @@ function decision(d) {
 }
 
 const when = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
-const secondsText = s => s.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const secondsText = s => s.toLocaleString("en-GB", {minimumFractionDigits: 1, maximumFractionDigits: 1});
 
 function renderCard(d, seconds) {
   const c = d.customer || {};
@@ -178,50 +178,50 @@ function renderCard(d, seconds) {
   const parts = d.parts.map(p => `
     <li><strong title="${esc(p.ref)}">${esc(p.label)}</strong>
       <span class="where ${esc(p.where?.kind || "order")}">${whereText(p.where)}</span><br>
-      <span class="muted">utilisée dans ${p.uses} réparation${p.uses > 1 ? "s" : ""}${euros(p.price)}</span></li>`).join("");
+      <span class="muted">used in ${p.uses} repair${p.uses > 1 ? "s" : ""}${euros(p.price)}</span></li>`).join("");
 
   result.innerHTML = `
   <article class="card fade-in">
     <div class="ai-head">
-      <p class="ai-label">Demande préparée par l'IA · à valider</p>
+      <p class="ai-label">Request prepared by the AI · to approve</p>
       <!-- Measured on this request; "by hand" is interview 05: about 4 min to create it, plus 1-2 min to check the contract. -->
-      ${seconds ? `<span class="timer">${secondsText(seconds)} s · ≈ 5 à 6 min à la main</span>` : ""}
+      ${seconds ? `<span class="timer">${secondsText(seconds)} s · ≈ 5 to 6 min by hand</span>` : ""}
     </div>
     <header>
       <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
       <strong title="${esc(d.fault?.code)}">${esc(d.fault?.label)}</strong>
-      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)} · ${when(d.email.date)}</p>
+      <p class="muted">“${esc(d.email.subject)}” · ${esc(d.email.from)} · ${when(d.email.date)}</p>
       <blockquote class="client-msg">${esc(d.email.body.trim().replace(/\n{2,}/g, "\n"))}</blockquote>
     </header>
     ${decision(d)}
     <div class="grid">
       <div>
-        <h3>Client</h3>
+        <h3>Customer</h3>
         <p><strong title="${esc(c.id)}">${esc(c.name)}</strong><br>
-          <span class="muted">${esc(c.city)} · agence ${esc(c.agency)}</span></p>
+          <span class="muted">${esc(c.city)} · ${esc(c.agency)} branch</span></p>
         <label>Machine
           <select id="machine">
-            ${d.machine_id ? "" : `<option value="" selected disabled>— choisir la machine —</option>`}${options}
+            ${d.machine_id ? "" : `<option value="" selected disabled>— choose the machine —</option>`}${options}
           </select>
         </label>
       </div>
       <div>
-        <h3>Contrat</h3>
-        <p>${d.contract ? `${esc(d.contract.tier)} <span class="muted">(${esc(d.contract.status)})</span>` : "Sans contrat"}<br>
+        <h3>Contract</h3>
+        <p>${d.contract ? `${esc(d.contract.tier)} <span class="muted">(${esc(d.contract.status)})</span>` : "No contract"}<br>
           <span class="muted">${esc(d.billing)}</span></p>
         <!-- Claude's one-line reason for the customer and the machine, labelled as the AI's. -->
-        <h3>Pourquoi ce client et cette machine</h3>
-        <p class="why">${d.candidates > 1 ? `Adresse partagée par ${d.candidates} clients. ` : ""}${esc(d.reason)}</p>
+        <h3>Why this customer and this machine</h3>
+        <p class="why">${d.candidates > 1 ? `Address shared by ${d.candidates} customers. ` : ""}${esc(d.reason)}</p>
       </div>
     </div>
-    <h3>Pièces à prévoir <small class="muted">(suggestions tirées des réparations passées)</small></h3>
+    <h3>Spare parts to bring <small class="muted">(suggestions from past repairs)</small></h3>
     <ol class="parts">${parts}</ol>
-    <label>Réponse au client
+    <label>Reply to the customer
       <textarea id="reply" rows="8">${esc(d.reply)}</textarea>
     </label>
     <footer class="actions">
-      <button id="approve" class="${done ? "ok" : ""}" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Enregistré (démo) — rien n'est envoyé" : "Approuver"}</button>
-      <span class="muted">Rien n'est envoyé sans votre validation.</span>
+      <button id="approve" class="${done ? "ok" : ""}" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Saved (demo) — nothing is sent" : "Approve"}</button>
+      <span class="muted">Nothing is sent without your approval.</span>
     </footer>
   </article>`;
 
@@ -239,13 +239,13 @@ async function approveCard(id, button) {
     const res = await fetch("/api/approve", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "L'enregistrement a échoué.");
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Saving failed.");
     markApproved(id);
-    button.textContent = "Enregistré (démo) — rien n'est envoyé";
+    button.textContent = "Saved (demo) — nothing is sent";
     button.classList.add("ok");
     button.disabled = true;
   } catch (err) {
-    button.textContent = "Réessayer : " + err.message;
+    button.textContent = "Try again: " + err.message;
   } finally {
     button.removeAttribute("aria-busy");
   }

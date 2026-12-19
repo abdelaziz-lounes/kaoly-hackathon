@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Pièces en attente{% endblock %}
+{% block title %}Parts on hold{% endblock %}
 {% macro job_card(j) %}
   {% set fix = j.fix_today %}
   <article class="job step" data-id="{{ j.id }}" data-kind="{{ fix.kind }}">
@@ -8,31 +8,31 @@
       <span class="muted">{{ j.customer_name }}</span>
     </div>
     <p class="sentence">
-      <strong>{{ j.tech_name }}</strong> attend <span title="{{ j.part }}">{{ (j.part_label | trim)[:1] | lower }}{{ (j.part_label | trim)[1:] }}</span>
+      <strong>{{ j.tech_name }}</strong> is waiting for <span title="{{ j.part }}">{{ j.part_label | trim }}</span>
       <span class="muted">({{ j.machine_label }})</span>.<br>
-      {% if fix.kind == "van" %}<b class="where-ok">Elle est dans le camion de {{ fix.tech_name }}</b>, qui travaille le même jour.
-      {% elif fix.kind == "warehouse" %}<b class="where-ok">Elle est au magasin de {{ fix.site }}</b> ({{ fix.qty }} en stock).
-      {% elif fix.kind == "transfer" %}<b class="where-wait">Elle est au magasin de {{ fix.site }}</b>, dans l'autre agence : transfert à prévoir.
-      {% else %}<b class="where-wait">Elle n'est en stock nulle part</b> : commande à confirmer.{% endif %}
+      {% if fix.kind == "van" %}<b class="where-ok">It is in {{ fix.tech_name }}'s van</b>, who works the same day.
+      {% elif fix.kind == "warehouse" %}<b class="where-ok">It is at the {{ fix.site }} warehouse</b> ({{ fix.qty }} in stock).
+      {% elif fix.kind == "transfer" %}<b class="where-wait">It is at the {{ fix.site }} warehouse</b>, in the other agency: plan a transfer.
+      {% else %}<b class="where-wait">It is not in stock anywhere</b>: confirm the order.{% endif %}
     </p>
     <button class="validate {{ 'secondary' if fix.kind in ('transfer', 'order') else '' }}">
-      {{ {"van": "Organiser le relais", "warehouse": "Faire préparer la pièce", "transfer": "Lancer le transfert", "order": "Confirmer la commande"}[fix.kind] }}
+      {{ {"van": "Arrange the hand-off", "warehouse": "Get the part ready", "transfer": "Start the transfer", "order": "Confirm the order"}[fix.kind] }}
     </button>
   </article>
 {% endmacro %}
 {% block content %}
-<p class="eyebrow">03 · Semaine du 1er au 5 décembre</p>
+<p class="eyebrow">03 · Week of 1 to 5 December</p>
 <hgroup>
-  <h1>Pièces en attente</h1>
-  <p>Ces techniciens attendent une pièce <b>qui est déjà chez nous</b>, au magasin ou dans le camion d'un collègue.
-    Un clic, et elle part ce matin : pas de commande, pas de deuxième visite.</p>
+  <h1>Parts on hold</h1>
+  <p>These technicians are waiting for a part <b>we already have</b>, at the warehouse or in a colleague's van.
+    One click and it goes out this morning: no order, no second visit.</p>
 </hgroup>
 
 <!-- Progress: goes up with each hand-off the person validates (kept in localStorage). -->
 <section class="impact fade-in">
-  <p><span class="big" id="done-count">0</span> <span class="out-of">/ {{ fixable }}</span> interventions débloquées</p>
+  <p><span class="big" id="done-count">0</span> <span class="out-of">/ {{ fixable }}</span> jobs unblocked</p>
   <div class="stack"><span class="k-warehouse" id="done-bar" style="width: 0%"></span></div>
-  <p class="sub">Chaque intervention débloquée = une deuxième visite évitée (≈ 219 €, la facture moyenne d'un dépannage à Paris).
+  <p class="sub">Each job unblocked = one second visit avoided (≈ €219, the average bill for a breakdown visit in Paris).
     <span id="done-euros"></span></p>
 </section>
 
@@ -41,7 +41,7 @@
 </div>
 
 <details class="others">
-  <summary>Voir les {{ other_jobs | length }} autres : pièce dans l'autre agence ({{ counts.transfer }}) ou à commander ({{ counts.order }})</summary>
+  <summary>See the {{ other_jobs | length }} others: part in the other agency ({{ counts.transfer }}) or to order ({{ counts.order }})</summary>
   <div class="jobs">
   {% for j in other_jobs %}{{ job_card(j) }}{% endfor %}
   </div>
@@ -49,13 +49,13 @@
 
 <!-- Sales box: offers on machines we already visit this week. A salesperson approves each one. -->
 {% set OFFER = {
-  "leak_check": "Contrôle d'étanchéité obligatoire dû, pas de contrat",
-  "contract": "Client avec 6 pannes ou plus en 24 mois, pas de contrat sur cette machine",
-  "r404a": "Fluide R404A (en voie d'interdiction) : devis de remplacement",
+  "leak_check": "Mandatory leak check due, no contract",
+  "contract": "Customer with 6 or more breakdowns in 24 months, no contract on this machine",
+  "r404a": "R404A refrigerant (being phased out): replacement quote",
 } %}
 <details id="ventes" class="others">
-  <summary>Ventes à proposer pendant les visites de la semaine : {{ offer_counts.values() | sum }} offres</summary>
-  <p class="muted">{{ offer_counts.values() | sum }} offres repérées sur {{ offer_jobs }} des {{ total_jobs }} visites prévues cette semaine. Un commercial valide chaque proposition ; rien n'est envoyé.</p>
+  <summary>Sales to offer during this week's visits: {{ offer_counts.values() | sum }} offers</summary>
+  <p class="muted">{{ offer_counts.values() | sum }} offers spotted on {{ offer_jobs }} of the {{ total_jobs }} visits planned this week. A salesperson approves each one; nothing is sent.</p>
   {% for kind, label in OFFER.items() %}
   <details>
     <summary><strong>{{ offer_counts[kind] }}</strong> · {{ label }}</summary>
@@ -65,11 +65,11 @@
         <span>
           {{ o.job.date[8:10] }}/{{ o.job.date[5:7] }} · <strong>{{ o.job.customer_name }}</strong>
           <span class="muted" title="{{ o.job.machine }}">· {{ o.job.machine_label }}</span><br>
-          {%- if kind == "leak_check" %} Contrôle d'étanchéité dû, pas de contrat : <strong>{{ o.price }} €</strong>
-          {%- elif kind == "contract" %} {{ o.breakdowns }} pannes en 24 mois, pas de contrat : proposer un contrat d'entretien
-          {%- else %} Machine au R404A : proposer un devis de remplacement{% endif %}
+          {%- if kind == "leak_check" %} Leak check due, no contract: <strong>€{{ o.price }}</strong>
+          {%- elif kind == "contract" %} {{ o.breakdowns }} breakdowns in 24 months, no contract: offer a maintenance contract
+          {%- else %} Machine running on R404A: offer a replacement quote{% endif %}
         </span>
-        <button class="propose outline">Proposer</button>
+        <button class="propose outline">Propose</button>
       </li>
     {% endfor %}
     </ul>
@@ -78,7 +78,7 @@
 </details>
 
 <script>
-// One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Enregistré (démo)").
+// One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Saved (demo)").
 const KEY = "board-validated";
 const FIXABLE = {{ fixable }};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -90,7 +90,7 @@ function showValidated() {
     if (!ids.includes(job.dataset.id)) return;
     job.classList.add("done");
     const button = job.querySelector("button.validate");
-    button.textContent = "Enregistré (démo)";
+    button.textContent = "Saved (demo)";
     button.classList.add("ok");
     button.disabled = true;
   });
@@ -98,7 +98,7 @@ function showValidated() {
   const done = document.querySelectorAll("#fixable article.job.done").length;
   document.getElementById("done-count").textContent = done;
   document.getElementById("done-bar").style.width = `${100 * done / FIXABLE}%`;
-  document.getElementById("done-euros").textContent = done ? `Déjà ≈ ${(done * 219).toLocaleString("fr-FR")} € de capacité libérée.` : "";
+  document.getElementById("done-euros").textContent = done ? `Already ≈ €${(done * 219).toLocaleString("en-GB")} of capacity freed.` : "";
 }
 
 document.querySelectorAll("button.validate").forEach(button => {
@@ -117,7 +117,7 @@ function showProposed() {
   document.querySelectorAll("ul.offers li").forEach(li => {
     if (!ids.includes(li.dataset.id)) return;
     const button = li.querySelector("button.propose");
-    button.textContent = "Enregistré (démo)";
+    button.textContent = "Saved (demo)";
     button.classList.add("ok");
     button.disabled = true;
   });
