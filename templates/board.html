@@ -1,64 +1,51 @@
 {% extends "base.html" %}
 {% block title %}Pièces en attente{% endblock %}
-{% set ACTION = {"warehouse": "Récupérer au magasin de", "van": "Prendre dans le camion de", "transfer": "Transfert depuis", "order": "À commander"} %}
-{% set FILTER = {"warehouse": "Magasin", "van": "Camion d'un collègue", "transfer": "Transfert", "order": "À commander"} %}
+{% macro job_card(j) %}
+  {% set fix = j.fix_today %}
+  <article class="job step" data-id="{{ j.id }}" data-kind="{{ fix.kind }}">
+    <div class="when">
+      <span class="badge {{ j.priority }}">{{ j.priority }}</span> <strong>{{ j.day }}</strong> · {{ j.slot.replace(":00", "h").replace("-", "–") }}<br>
+      <span class="muted">{{ j.customer_name }}</span>
+    </div>
+    <p class="sentence">
+      <strong>{{ j.tech_name }}</strong> attend <span title="{{ j.part }}">{{ (j.part_label | trim)[:1] | lower }}{{ (j.part_label | trim)[1:] }}</span>
+      <span class="muted">({{ j.machine_label }})</span>.<br>
+      {% if fix.kind == "van" %}<b class="where-ok">Elle est dans le camion de {{ fix.tech_name }}</b>, qui travaille le même jour.
+      {% elif fix.kind == "warehouse" %}<b class="where-ok">Elle est au magasin de {{ fix.site }}</b> ({{ fix.qty }} en stock).
+      {% elif fix.kind == "transfer" %}<b class="where-wait">Elle est au magasin de {{ fix.site }}</b>, dans l'autre agence : transfert à prévoir.
+      {% else %}<b class="where-wait">Elle n'est en stock nulle part</b> : commande à confirmer.{% endif %}
+    </p>
+    <button class="validate {{ 'secondary' if fix.kind in ('transfer', 'order') else '' }}">
+      {{ {"van": "Organiser le relais", "warehouse": "Faire préparer la pièce", "transfer": "Lancer le transfert", "order": "Confirmer la commande"}[fix.kind] }}
+    </button>
+  </article>
+{% endmacro %}
 {% block content %}
-<p class="eyebrow">03 · Le planning de la semaine</p>
+<p class="eyebrow">03 · Semaine du 1er au 5 décembre</p>
 <hgroup>
   <h1>Pièces en attente</h1>
-  <p>Semaine du 1<sup>er</sup> au 5 décembre : les interventions bloquées sur une pièce, et où la pièce se trouve déjà.</p>
+  <p>Ces techniciens attendent une pièce <b>qui est déjà chez nous</b>, au magasin ou dans le camion d'un collègue.
+    Un clic, et elle part ce matin : pas de commande, pas de deuxième visite.</p>
 </hgroup>
 
-<!-- Impact banner: the 4 ways to get the awaited part, sized by count (from brain.json). -->
+<!-- Progress: goes up with each hand-off the person validates (kept in localStorage). -->
 <section class="impact fade-in">
-  <p><span class="big">{{ fixable }}</span> interventions débloquables aujourd'hui, sans rien commander</p>
-  <p class="sub">= {{ fixable }} deuxièmes visites évitées cette semaine, soit ≈ {{ "{:,}".format(fixable * 219).replace(",", " ") }} € de capacité technicien libérée
-    (à 219 €, la facture moyenne d'un dépannage à Paris)</p>
-  <div class="stack" role="img" aria-label="Répartition des {{ jobs | length }} interventions en attente">
-    {% for kind in ["warehouse", "van", "transfer", "order"] %}
-    <span class="k-{{ kind }}" style="width: {{ 100 * counts[kind] / (jobs | length) }}%"></span>
-    {% endfor %}
-  </div>
-  <div class="legend">
-    {% for kind, label in FILTER.items() %}<span><i class="k-{{ kind }}"></i>{{ label }} · {{ counts[kind] }}</span>{% endfor %}
-    <span>sur {{ jobs | length }} en attente d'une pièce</span>
-  </div>
+  <p><span class="big" id="done-count">0</span> <span class="out-of">/ {{ fixable }}</span> interventions débloquées</p>
+  <div class="stack"><span class="k-warehouse" id="done-bar" style="width: 0%"></span></div>
+  <p class="sub">Chaque intervention débloquée = une deuxième visite évitée (≈ 219 €, la facture moyenne d'un dépannage à Paris).
+    <span id="done-euros"></span></p>
 </section>
-<p class="muted"><a href="#ventes">Pendant que vous y êtes : {{ offer_counts.values() | sum }} offres à proposer sur les visites de la semaine ↓</a></p>
 
-<!-- Filters: one chip per way to get the part. Counts come straight from brain.json. -->
-<div class="chips">
-  <button class="chip" data-kind="all" aria-pressed="true">Toutes · {{ jobs | length }}</button>
-  {% for kind, label in FILTER.items() %}
-  <button class="chip outline" data-kind="{{ kind }}" aria-pressed="false">{{ label }} · {{ counts[kind] }}</button>
-  {% endfor %}
+<div class="jobs" id="fixable">
+{% for j in fixable_jobs %}{{ job_card(j) }}{% endfor %}
 </div>
 
-<div class="jobs">
-{% for j in jobs %}
-  {% set fix = j.fix_today %}
-  <article class="job" data-id="{{ j.id }}" data-kind="{{ fix.kind }}" style="view-transition-name: {{ j.id }}">
-    <div class="when">
-      <span class="badge {{ j.priority }}">{{ j.priority }}</span>
-      {{ j.date[8:10] }}/{{ j.date[5:7] }} · {{ j.slot.replace(":00", "h").replace("-", "–") }}
-      <span class="muted">· {{ j.agency }}</span>
-    </div>
-    <div class="what">
-      <strong>{{ j.customer_name }}</strong><br>
-      <span class="muted">{{ j.machine_label }} · technicien prévu : {{ j.tech_name }}</span><br>
-      Pièce : {{ j.part_label }} <span class="code">{{ j.part }}</span>
-    </div>
-    <div class="fix {{ fix.kind }}">
-      {{ ACTION[fix.kind] }}
-      {%- if fix.kind == "van" %} {{ fix.tech_name }}{% elif fix.site %} {{ fix.site }}{% endif %}
-      {%- if fix.qty %} <span class="muted">({{ fix.qty }} en stock)</span>{% endif %}
-      <button class="validate {{ 'secondary' if fix.kind == 'order' else '' }}">
-        {{ "Valider la commande" if fix.kind == "order" else "Valider le transfert" }}
-      </button>
-    </div>
-  </article>
-{% endfor %}
-</div>
+<details class="others">
+  <summary>Voir les {{ other_jobs | length }} autres : pièce dans l'autre agence ({{ counts.transfer }}) ou à commander ({{ counts.order }})</summary>
+  <div class="jobs">
+  {% for j in other_jobs %}{{ job_card(j) }}{% endfor %}
+  </div>
+</details>
 
 <!-- Sales box: offers on machines we already visit this week. A salesperson approves each one. -->
 {% set OFFER = {
@@ -66,9 +53,8 @@
   "contract": "Client avec 6 pannes ou plus en 24 mois, pas de contrat sur cette machine",
   "r404a": "Fluide R404A (en voie d'interdiction) : devis de remplacement",
 } %}
-<section id="ventes">
-  <p class="eyebrow reveal">04 · Ventes</p>
-  <h2>Pendant que vous y êtes</h2>
+<details id="ventes" class="others">
+  <summary>Ventes à proposer pendant les visites de la semaine : {{ offer_counts.values() | sum }} offres</summary>
   <p class="muted">{{ offer_counts.values() | sum }} offres repérées sur {{ offer_jobs }} des {{ total_jobs }} visites prévues cette semaine. Un commercial valide chaque proposition ; rien n'est envoyé.</p>
   {% for kind, label in OFFER.items() %}
   <details>
@@ -89,11 +75,12 @@
     </ul>
   </details>
   {% endfor %}
-</section>
+</details>
 
 <script>
 // One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Enregistré (démo)").
 const KEY = "board-validated";
+const FIXABLE = {{ fixable }};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const save = ids => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch {} };
 
@@ -101,32 +88,23 @@ function showValidated() {
   const ids = load();
   document.querySelectorAll("article.job").forEach(job => {
     if (!ids.includes(job.dataset.id)) return;
+    job.classList.add("done");
     const button = job.querySelector("button.validate");
     button.textContent = "Enregistré (démo)";
     button.classList.add("ok");
     button.disabled = true;
   });
+  // Progress counts only the jobs that could be unblocked today.
+  const done = document.querySelectorAll("#fixable article.job.done").length;
+  document.getElementById("done-count").textContent = done;
+  document.getElementById("done-bar").style.width = `${100 * done / FIXABLE}%`;
+  document.getElementById("done-euros").textContent = done ? `Déjà ≈ ${(done * 219).toLocaleString("fr-FR")} € de capacité libérée.` : "";
 }
 
 document.querySelectorAll("button.validate").forEach(button => {
   button.onclick = () => {
     save([...new Set([...load(), button.closest("article").dataset.id])]);
     showValidated();
-  };
-});
-
-document.querySelectorAll("button.chip").forEach(chip => {
-  chip.onclick = () => {
-    document.querySelectorAll("button.chip").forEach(c => {
-      c.setAttribute("aria-pressed", c === chip);
-      c.classList.toggle("outline", c !== chip);
-    });
-    const filter = () => document.querySelectorAll("article.job").forEach(job => {
-      job.hidden = chip.dataset.kind !== "all" && job.dataset.kind !== chip.dataset.kind;
-    });
-    // Cards glide to their new place when the browser supports View Transitions; otherwise they just switch.
-    document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? document.startViewTransition(filter) : filter();
   };
 });
 showValidated();
