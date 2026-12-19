@@ -1,67 +1,57 @@
 {% extends "base.html" %}
-{% macro n(x) %}{{ "{:,}".format(x).replace(",", " ") }}{% endmacro %}
 {% block content %}
-<!-- Story band: what problem this page solves, in 10 seconds. Figures: DATA_MAP.md §2 and brain.json. -->
-<section class="story fade-in">
-  <p class="eyebrow">01 · Le problème</p>
-  <h1>1 visite sur 5 est un <em>deuxième passage</em>. On l'évite dès l'e-mail.</h1>
-  <p class="lead">Le technicien arrive sans la bonne pièce, il doit revenir. Et le tribunal a refusé à Brévane les deux embauches du service après-vente.
-    Ici, l'IA fait ce travail : elle lit chaque demande de panne, retrouve le client, la machine et le contrat, prévoit la pièce
-    et choisit le technicien qui l'a déjà dans son camion. <strong>Une personne valide : rien ne part sans elle.</strong></p>
+<!-- Two panes, like a mail client: the inbox with search and filters on the left, the prepared request on the right. -->
+<div class="mailbox">
+  <aside class="mail-list" aria-label="Boîte de réception">
+    <div class="mail-tools">
+      <div class="mail-title">
+        <h1>Demandes clients</h1>
+        <span class="muted"><span id="shown">{{ inbox | length }}</span> / {{ inbox | length }}</span>
+      </div>
+      <input id="search" type="search" placeholder="Rechercher : client, panne, machine…" aria-label="Rechercher">
+      <div class="seg" data-filter="agency">
+        <button class="on" data-value="all">Toutes</button><button data-value="Paris">Paris</button><button data-value="Lyon">Lyon</button>
+      </div>
+      <div class="seg" data-filter="status">
+        <button class="on" data-value="all">Tout</button><button data-value="todo">À traiter</button><button data-value="done">Validées</button>
+      </div>
+      <details id="paste-box">
+        <summary>Coller un e-mail reçu</summary>
+        <form id="paste">
+          <input name="from" type="email" placeholder="Expéditeur (ex. gerance@restaurant.fr)" required>
+          <input name="subject" placeholder="Objet" required>
+          <textarea name="body" rows="3" placeholder="Message du client" required></textarea>
+          <button type="submit">Analyser</button>
+        </form>
+      </details>
+    </div>
+    <ul class="mails">
+    {% for e in inbox %}
+      {% set agency = "Lyon" if e.boite.startswith("sav-lyon") else "Paris" %}
+      <li class="mail" data-id="{{ e.id }}" data-agency="{{ agency }}" tabindex="0"
+          data-text="{{ (e.de ~ ' ' ~ e.objet ~ ' ' ~ e.corps) | lower }}">
+        <div class="mail-head">
+          <span class="from">{{ e.de.split("@")[-1] }}</span>
+          <span class="when">{{ e.date[8:10] }}/{{ e.date[5:7] }} {{ e.date[11:16] }}</span>
+        </div>
+        <div class="subject"><span class="done-mark" hidden>✓</span>{{ e.objet }}</div>
+        <div class="preview">{{ e.corps | trim }}</div>
+        <span class="tag">{{ agency }}</span>
+      </li>
+    {% endfor %}
+    </ul>
+    <p id="empty" class="muted" hidden>Aucune demande ne correspond.</p>
+  </aside>
 
-  <div class="figures">
-    <div><strong class="red">20,5 %</strong><span class="muted">des visites sont un deuxième passage, 72 % faute de pièce</span></div>
-    <div><strong>6 sur 62</strong><span class="muted">techniciens : le temps perdu chaque année en deuxièmes passages (≈ 9 600 h)</span></div>
-    <div><strong class="red">{{ fixable }}</strong><span class="muted">interventions bloquées débloquables cette semaine, sans rien commander · <a href="/board">voir</a></span></div>
-  </div>
-
-  <ol class="steps">
-    <li><b>E-mail reçu</b><span>sav@ Paris ou sav-lyon@</span></li>
-    <li><b>L'IA prépare</b><span>client, machine, contrat, pièces, technicien, réponse</span></li>
-    <li class="human"><b>Une personne valide</b><span>elle corrige si besoin, puis approuve</span></li>
-    <li><b>Le technicien part avec la pièce</b><span>une seule visite</span></li>
-  </ol>
-</section>
-
-<p class="eyebrow">02 · Essayez sur les vraies demandes</p>
-<h2>Cliquez sur un e-mail client</h2>
-<div class="kpis">
-  <div><strong>{{ n(summary.inbox) }}</strong><span class="muted">demandes clients (sav@, 16–30 nov.)</span></div>
-  <div><strong>{{ n(summary.waiting) }}</strong><span class="muted">interventions bloquées sur une pièce (1–5 déc.)</span></div>
-  <div><strong>{{ n(summary.customers) }}</strong><span class="muted">clients Paris + Lyon</span></div>
-  <div><strong>{{ n(summary.machines) }}</strong><span class="muted">machines suivies</span></div>
-</div>
-
-<!-- Filled by the script below after POST /api/triage. -->
-<section id="result" aria-live="polite"></section>
-
-<details>
-  <summary>Coller un e-mail reçu</summary>
-  <form id="paste">
-    <input name="from" type="email" placeholder="Expéditeur (ex. gerance@restaurant.fr)" required>
-    <input name="subject" placeholder="Objet" required>
-    <textarea name="body" rows="4" placeholder="Message du client" required></textarea>
-    <button type="submit">Analyser</button>
-  </form>
-</details>
-
-<h3>Boîte de réception</h3>
-<p class="muted">Cliquez sur une demande pour la préparer.</p>
-<div class="overflow-auto">
-<table class="striped inbox">
-  <thead><tr><th>Reçu</th><th>Agence</th><th>De</th><th>Objet</th><th>Message</th></tr></thead>
-  <tbody>
-  {% for e in inbox %}
-    <tr data-id="{{ e.id }}" tabindex="0">
-      <td>{{ e.date[8:10] }}/{{ e.date[5:7] }} {{ e.date[11:16] }}<span class="done-mark" hidden> ✓</span></td>
-      <td>{{ "Lyon" if e.boite.startswith("sav-lyon") else "Paris" }}</td>
-      <td class="muted">{{ e.de }}</td>
-      <td>{{ e.objet }}</td>
-      <td class="preview">{{ e.corps | trim }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <!-- Filled by the script below after POST /api/triage. -->
+  <section id="result" class="mail-detail" aria-live="polite">
+    <div class="placeholder">
+      <p class="eyebrow">Bureau SAV · IA</p>
+      <h2>Choisissez une demande à gauche.</h2>
+      <p class="muted">L'IA retrouve le client, la machine et le contrat, prévoit la pièce et choisit le technicien qui l'a déjà dans son camion.
+        Vous vérifiez, puis vous approuvez : rien ne part sans vous.</p>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -80,9 +70,10 @@ function markApproved(id) {
 }
 function showInboxMarks() {
   const ids = approvedIds();
-  document.querySelectorAll("tr[data-id]").forEach(tr => {
-    tr.querySelector(".done-mark").hidden = !ids.includes(tr.dataset.id);
+  document.querySelectorAll(".mail").forEach(li => {
+    li.querySelector(".done-mark").hidden = !ids.includes(li.dataset.id);
   });
+  applyFilters();
 }
 
 // Escape every value that comes from data or from Claude before it goes into HTML.
@@ -129,7 +120,7 @@ async function tickPipeline(d) {
 
 async function triage(payload) {
   showPipeline();
-  result.scrollIntoView({behavior: "smooth"});
+  if (window.innerWidth < 900) result.scrollIntoView({behavior: "smooth"});  // phone: the card is below the list
   try {
     const res = await fetch("/api/triage", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
@@ -222,9 +213,39 @@ async function approveCard(id, button) {
   }
 }
 
-document.querySelectorAll("tr[data-id]").forEach(tr => {
-  tr.onclick = () => triage({email_id: tr.dataset.id});
-  tr.onkeydown = e => { if (e.key === "Enter") tr.click(); };
+// Inbox: click to prepare, search and filter. Filters only hide rows; the data stays as loaded.
+const filters = {agency: "all", status: "all"};
+function applyFilters() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const done = approvedIds();
+  let shown = 0;
+  document.querySelectorAll(".mail").forEach(li => {
+    const ok = (!q || li.dataset.text.includes(q))
+      && (filters.agency === "all" || li.dataset.agency === filters.agency)
+      && (filters.status === "all" || (filters.status === "done") === done.includes(li.dataset.id));
+    li.hidden = !ok;
+    shown += ok;
+  });
+  document.getElementById("shown").textContent = shown;
+  document.getElementById("empty").hidden = shown > 0;
+}
+document.getElementById("search").oninput = applyFilters;
+document.querySelectorAll(".seg").forEach(seg => {
+  seg.querySelectorAll("button").forEach(button => {
+    button.onclick = () => {
+      seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === button));
+      filters[seg.dataset.filter] = button.dataset.value;
+      applyFilters();
+    };
+  });
+});
+document.querySelectorAll(".mail").forEach(li => {
+  li.onclick = () => {
+    document.querySelectorAll(".mail.selected").forEach(m => m.classList.remove("selected"));
+    li.classList.add("selected");
+    triage({email_id: li.dataset.id});
+  };
+  li.onkeydown = e => { if (e.key === "Enter") li.click(); };
 });
 document.getElementById("paste").onsubmit = e => {
   e.preventDefault();
