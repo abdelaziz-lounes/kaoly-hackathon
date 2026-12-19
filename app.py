@@ -36,19 +36,27 @@ def desk(request: Request):
     )
 
 
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
 @app.get("/board")
 def board(request: Request):
     """Monday board: the jobs waiting for a part, and where that part already is today."""
-    waiting = [j for j in brain.BRAIN["board"] if j["status"] == "en_attente_piece"]
+    waiting = [dict(j) for j in brain.BRAIN["board"] if j["status"] == "en_attente_piece"]  # copies: we add "day"
     # Fixable today first (warehouse, colleague's van, transfer, then order); within each, P1 first, then by day.
     way = {"warehouse": 0, "van": 1, "transfer": 2, "order": 3}
     waiting.sort(key=lambda j: (way[j["fix_today"]["kind"]], j["priority"], j["date"], j["slot"]))
+    for j in waiting:  # "Tuesday 2/12": the page speaks in days, not ISO dates
+        d = date.fromisoformat(j["date"])
+        j["day"] = f'{DAYS[d.weekday()]} {d.day}/{d.month}'
     kinds = [j["fix_today"]["kind"] for j in waiting]
     counts = {k: kinds.count(k) for k in ("warehouse", "van", "transfer", "order")}
     offers = sales_offers()
     return templates.TemplateResponse(
         request, "board.html",
-        {"jobs": waiting, "counts": counts, "fixable": counts["warehouse"] + counts["van"],
+        {"fixable_jobs": [j for j in waiting if j["fix_today"]["kind"] in ("warehouse", "van")],
+         "other_jobs": [j for j in waiting if j["fix_today"]["kind"] in ("transfer", "order")],
+         "jobs": waiting, "counts": counts, "fixable": counts["warehouse"] + counts["van"],
          "offers": offers, "offer_counts": {k: len(v) for k, v in offers.items()},
          "offer_jobs": sum(1 for j in brain.BRAIN["board"] if j["sales_flags"]),
          "total_jobs": len(brain.BRAIN["board"])},

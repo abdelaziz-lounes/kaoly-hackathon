@@ -84,8 +84,8 @@
     button { border-radius: 999px; transition: transform .15s var(--ease), box-shadow .25s, background-color .2s, opacity .2s; }
     button:not(:disabled):hover { transform: translateY(-1px); }
     button:not(:disabled):active { transform: scale(.97); }
-    button:not(.outline, .secondary, .chip, :disabled):not(.seg button) { background-image: linear-gradient(135deg, #e0213f, var(--red) 55%, var(--red-dark)); }
-    button:not(.outline, .secondary, .chip, :disabled):not(.seg button):hover { box-shadow: 0 8px 22px -8px rgba(200, 16, 46, .65); }
+    button:not(.outline, .secondary, :disabled):not(.seg button) { background-image: linear-gradient(135deg, #e0213f, var(--red) 55%, var(--red-dark)); }
+    button:not(.outline, .secondary, :disabled):not(.seg button):hover { box-shadow: 0 8px 22px -8px rgba(200, 16, 46, .65); }
     button.ok, button.ok:disabled { background: var(--ok); background-image: none; border-color: var(--ok); color: #fff; opacity: 1; animation: pop .45s var(--ease); }
     button.ok::before { content: "✓ "; }
     @keyframes pop { 40% { transform: scale(1.06); } }
@@ -245,11 +245,6 @@
     .legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .8rem; opacity: .9; }
     .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
     .k-warehouse { background: #4ade80; } .k-van { background: #bbf7d0; } .k-transfer { background: #fbbf24; } .k-order { background: #8a857c; }
-    .chips { display: inline-flex; flex-wrap: wrap; gap: .25rem; margin-bottom: 1.2rem; padding: .3rem; border-radius: 999px; background: rgba(20, 20, 20, .045); }
-    .chips button { width: auto; padding: .35rem .95rem; font-size: .85rem; margin: 0; }
-    .chips button.outline { color: var(--ink-2); border-color: transparent; background: transparent; }
-    .chips button.outline:hover { color: var(--ink); background: rgba(255, 255, 255, .85); }
-    .chips button:not(.outline) { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 0 4px 12px -4px rgba(20, 20, 20, .5); }
     article.job { display: grid; grid-template-columns: 11rem 1fr 18rem; gap: .5rem 1rem; align-items: center; padding: 1rem 1.2rem; margin-bottom: .7rem; }
     article.job .fix { border-radius: .7rem; padding: .6rem .8rem; font-size: .9rem; }
     article.job .fix button { margin: .5rem 0 0; padding: .32rem .8rem; font-size: .85rem; width: 100%; }
@@ -258,6 +253,18 @@
     .fix.order { color: var(--ink-2); background: rgba(20, 20, 20, .04); }
     .fix.order button:not(.ok) { background: var(--ink); border-color: var(--ink); }
     @media (max-width: 768px) { article.job { grid-template-columns: 1fr; } }
+    /* Board: one sentence per job, and a done state that reads at a glance. */
+    article.job.step { grid-template-columns: 12rem 1fr 13rem; }
+    article.job.step > button { width: 100%; margin: 0; padding: .45rem .8rem; font-size: .88rem; }
+    .sentence { margin: 0; line-height: 1.55; }
+    .where-ok { color: var(--ok); } .where-wait { color: var(--amber); }
+    article.job.done { opacity: .55; } article.job.done .sentence { text-decoration: line-through; text-decoration-color: rgba(20, 20, 20, .35); }
+    .impact .out-of { font-size: 1.6rem; font-weight: 700; opacity: .6; }
+    #done-bar { transition: width .6s var(--ease); }
+    details.others { margin-top: 1.5rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.2rem; }
+    details.others > summary { font-weight: 600; }
+    details.others .jobs { margin-top: 1rem; }
+    @media (max-width: 768px) { article.job.step { grid-template-columns: 1fr; } }
     #ventes details { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: .9rem 1.2rem; }
     ul.offers { padding: 0; }
     ul.offers li { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
@@ -331,7 +338,7 @@
       const seen = new IntersectionObserver(entries => entries.forEach(e => {
         if (e.isIntersecting) { seen.unobserve(e.target); countUp(e.target); }
       }), {threshold: .6});
-      document.querySelectorAll(".impact .big").forEach(el => seen.observe(el));
+      document.querySelectorAll(".impact .big:not(#done-count)").forEach(el => seen.observe(el));  // the board's live counter is set by its own script
     }
 
     // Spotlight on cards: the glow follows the pointer.
