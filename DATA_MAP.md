@@ -133,17 +133,13 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
    - 57 are on R404A machines.
 
 **Worked example (demo script):**
-- Email: `sav@`, 26 Nov 2026 20:45, *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE — C'est urgent."*
-- Customer: Restaurant d'entreprise Hôpital Sud (`CLI-15670`), 7 machines, no contract.
-- Machine: the right one is the Glacéo display case `EQ-170358`. A keyword match wrongly picks the extractor hood, which is why a language model is needed for this step.
-- Past repairs of frost faults on Glacéo display cases used:
-  - temperature probe `SONDE-UNI-100` 13 times, in Maxime Dupuis's van (E048) and 31 in the Gennevilliers warehouse;
-  - Glacéo controller `REGUL-GLA-100` 4 times, none in Paris (2 in the Vénissieux warehouse), so transfer or order it before the visit.
-- Sales box:
-  - the Glacéo walk-in freezer `EQ-170375` (R404A, 9.27 kg = 36 t CO₂e) legally needs a yearly leak check and has never had one: offer €145;
-  - both refrigeration machines run on R404A: replacement candidates;
-  - 7 machines, no contract: contract offer.
-
-  (The display case itself is only 2.5 t CO₂e, so below the leak-check threshold.)
+- Email `M015198`: `sav@`, 26 Nov 2026 20:45, from `gerance@restaurantd-entreprise.fr`: *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE — C'est urgent. Thomas Nicolas"*.
+- Customer: that address belongs to **9 customers** in the CRM. The signature, Thomas Nicolas, is the contact of only one: Restaurant d'entreprise Parc Tertiaire (`CLI-12470`, Paris 7e, 11 machines, 9 breakdowns in 24 months). The dataset confirms it: job `INT-IDF-2026-18227` was opened from this email for `CLI-12470`. (This file first said `CLI-15670`, a keyword guess; the job record shows it was wrong.)
+- Machine: its only display case, the Polarys `EQ-133265` (dining room), under the active Confort contract `CT-IDF-0335`: travel and labour included, parts billed.
+- Past repairs of frost (`FROID-03`) on Polarys display cases used:
+  - temperature probe `SONDE-UNI-100` 12 times: one is in Maxime Dupuis's van (E048), who works on Friday 27 Nov;
+  - Polarys controller `REGUL-POL-100` 9 times: 3 in the Gennevilliers warehouse.
+- What really happened: technician E081 came on **30 Nov** and changed `SONDE-UNI-100`, taken from his van. Our first suggestion is the part actually used, and the app sends a technician who holds it on 27 Nov, 3 days earlier.
+- Sales box: its Frigonord condensing unit `EQ-133284` runs on R404A (14.76 kg = 58 t CO₂e): a replacement candidate.
 
 **Impact estimate:** avoiding a third of part-caused second trips frees about 1,340 visits a year. At the €219 average Paris breakdown invoice, that is about **€290k/yr of billable capacity**, with no hiring. It is an estimate: the one-third assumption is ours.
