@@ -4,3 +4,7 @@ data-room/
 docs/
 scripts/
 .venv/
+# Secrets stay on this laptop: the live key is set in the Vercel project settings.
+.env
+.env.*
+!.env.example
