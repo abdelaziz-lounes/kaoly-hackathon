@@ -25,7 +25,9 @@ def desk(request: Request):
 def board(request: Request):
     """Monday board: the jobs waiting for a part, and where that part already is today."""
     waiting = [j for j in brain.BRAIN["board"] if j["status"] == "en_attente_piece"]
-    waiting.sort(key=lambda j: (j["priority"], j["date"], j["slot"]))  # P1 first, then by day
+    # Fixable today first (warehouse, colleague's van, transfer, then order); within each, P1 first, then by day.
+    way = {"warehouse": 0, "van": 1, "transfer": 2, "order": 3}
+    waiting.sort(key=lambda j: (way[j["fix_today"]["kind"]], j["priority"], j["date"], j["slot"]))
     kinds = [j["fix_today"]["kind"] for j in waiting]
     counts = {k: kinds.count(k) for k in ("warehouse", "van", "transfer", "order")}
     offers = sales_offers()

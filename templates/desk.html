@@ -140,6 +140,7 @@ async function triage(payload) {
     current = data;
     await tickPipeline(data);
     renderCard(data);
+    result.scrollTop = 0;  // the pane scrolls on its own: always open a new card at its top
   } catch (err) {
     clearInterval(timer);
     result.innerHTML = `<article class="error fade-in"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
@@ -165,21 +166,21 @@ function renderCard(d) {
     <p class="ai-label">Demande préparée par l'IA · à valider</p>
     <header>
       <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
-      <strong>${esc(d.fault?.label)}</strong> <span class="code">${esc(d.fault?.code)}</span>
+      <strong title="${esc(d.fault?.code)}">${esc(d.fault?.label)}</strong>
       <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)}</p>
     </header>
     <div class="grid">
       <div>
         <h3>Client</h3>
-        <p><strong>${esc(c.name)}</strong> <span class="code">${esc(c.id)}</span><br>
-          <span class="muted">${esc(c.city)} · agence ${esc(c.agency)}</span>
-          ${d.candidates > 1 ? `<br><small class="warn">${d.candidates} clients possibles pour cet expéditeur : vérifiez</small>` : ""}</p>
+        <p><strong title="${esc(c.id)}">${esc(c.name)}</strong><br>
+          <span class="muted">${esc(c.city)} · agence ${esc(c.agency)}</span></p>
+        <!-- Why this customer: Claude's one-line reason, right under the name, so a shared address reads as explained. -->
+        <p class="muted">${d.candidates > 1 ? `Adresse partagée par ${d.candidates} clients. ` : ""}${esc(d.reason)}</p>
         <label>Machine
           <select id="machine">
             ${d.machine_id ? "" : `<option value="" selected disabled>— choisir la machine —</option>`}${options}
           </select>
         </label>
-        <p class="muted">${esc(d.reason)}</p>
       </div>
       <div>
         <h3>Contrat</h3>
