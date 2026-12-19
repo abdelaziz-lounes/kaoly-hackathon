@@ -106,7 +106,7 @@ def suggest_parts(fault_code, brand=None, mtype=None, n=3):
                 picked[ref] = uses
         if len(picked) >= n:
             break
-    # The catalogue gives several refs the same label (5 refs are all "Sonde de température NTC"),
+    # The catalogue gives several refs the same label (5 refs are all "NTC temperature probe"),
     # so the price goes with each part: it is what tells them apart on the card.
     return [{"ref": ref, "label": BRAIN["parts"].get(ref, {}).get("label", ref).strip(), "uses": uses,
              "price": BRAIN["parts"].get(ref, {}).get("price")}
@@ -184,17 +184,22 @@ def contract_terms(machine, agency):
     travel, labour = RATES.get(agency, RATES["Gennevilliers"])
     ct_id = (machine or {}).get("contract") or ""
     ct = BRAIN["contracts"].get(ct_id)
-    contract = {"id": ct_id, "tier": ct["tier"], "status": ct["status"]} if ct else None
+    status = CONTRACT_STATUS.get(ct["status"], ct["status"]) if ct else ""
+    contract = {"id": ct_id, "tier": ct["tier"], "status": status} if ct else None
     if ct and ct["status"] == "actif":
         billing = {
-            "Premium": "Contrat Premium : rien n'est facturé (déplacement, main-d'œuvre et pièces inclus)",
-            "Confort": "Contrat Confort : déplacement et main-d'œuvre inclus, pièces facturées",
-            "Essentiel": "Contrat Essentiel : déplacement inclus, main-d'œuvre et pièces facturées",
-        }.get(ct["tier"], f"Contrat {ct['tier']}")
+            "Premium": "Premium contract: nothing is billed (travel, labour and parts included)",
+            "Confort": "Confort contract: travel and labour included, parts billed",
+            "Essentiel": "Essentiel contract: travel included, labour and parts billed",
+        }.get(ct["tier"], f"{ct['tier']} contract")
     else:
-        prefix = f"Contrat {ct['tier']} {ct['status']}, donc hors contrat" if ct else "Hors contrat"
-        billing = f"{prefix} : déplacement {travel} €, main-d'œuvre {labour} € de l'heure et pièces facturés"
+        prefix = f"{ct['tier']} contract {status}, so out of contract" if ct else "Out of contract"
+        billing = f"{prefix}: travel €{travel}, labour €{labour} an hour, and parts billed"
     return contract, billing
+
+
+# The contract file's statuses, as shown on screen.
+CONTRACT_STATUS = {"actif": "active", "échu non renouvelé": "expired, not renewed", "résilié": "cancelled"}
 
 
 def today():
@@ -204,16 +209,14 @@ def today():
 # ---------- Voice agent: what it knows about a missed caller ----------
 
 CALLBACK_DAY = "2026-12-01T08:00"  # Monday morning, when the desk calls back (build_callbacks)
-JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-        "novembre", "décembre"]
-MOTIFS = {"nouvelle_panne": "nouvelle panne", "suivi_intervention": "suivi d'une intervention", "devis": "devis",
-          "facture": "facture", "question": "question", "autre": "autre demande", "": "pas de choix dans le menu"}
+MOTIFS = {"nouvelle_panne": "new breakdown", "suivi_intervention": "follow-up on a visit", "devis": "quote",
+          "facture": "invoice", "question": "question", "autre": "other request", "": "no choice in the phone menu"}
 
 
 def say_day(iso):
+    """'2026-12-01' -> 'Monday 1 December'."""
     d = date.fromisoformat(iso[:10])
-    return f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]}"
+    return f"{d:%A} {d.day} {d:%B}"
 
 
 def debtor(cid):
@@ -225,7 +228,7 @@ def callback(phone):
 
 
 def caller_file(phone):
-    """Everything the voice agent may say to one missed caller, in plain French words (no ids)."""
+    """Everything the voice agent may say to one missed caller, in plain words (no ids)."""
     c = callback(phone)
     if c is None:
         return None
@@ -234,7 +237,7 @@ def caller_file(phone):
     tech = pick_technician(agency, day, [])
     file = {
         "today": say_day(CALLBACK_DAY),
-        "missed_calls": {"count": c["tries"], "last": f'{say_day(c["last"])} à {c["last"][11:13]}h{c["last"][14:16]}',
+        "missed_calls": {"count": c["tries"], "last": f'{say_day(c["last"])} at {c["last"][11:16]}',
                          "longest_wait_min": round(c["wait_max_s"] / 60), "menu_choice": MOTIFS.get(c["motif"], "")},
         "customer": None,
         "visit_offer": {"day": say_day(day.isoformat()), "technician": tech["name"] if tech else None},
@@ -273,7 +276,7 @@ def call_request(phone, summary):
     return {
         "phone": phone,
         "customer_id": c["customer"] or None,
-        "customer_name": c["customer_name"] or summary["business_name"] or "Appelant inconnu",
+        "customer_name": c["customer_name"] or summary["business_name"] or "Unknown caller",
         "city": c["city"],
         "machine_id": machine["id"] if machine else None,
         "machine": machine_label(machine) if machine else None,

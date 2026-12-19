@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Pièces en attente{% endblock %}
-{% set ACTION = {"warehouse": "Récupérer au magasin de", "van": "Prendre dans le camion de", "transfer": "Transfert depuis", "order": "À commander"} %}
-{% set FILTER = {"warehouse": "Magasin", "van": "Camion d'un collègue", "transfer": "Transfert", "order": "À commander"} %}
+{% block title %}Parts on hold{% endblock %}
+{% set ACTION = {"warehouse": "Pick up at the warehouse in", "van": "Take from the van of", "transfer": "Transfer from", "order": "To order"} %}
+{% set FILTER = {"warehouse": "Warehouse", "van": "Colleague's van", "transfer": "Transfer from the other agency", "order": "To order"} %}
 {% block content %}
-<p class="eyebrow">03 · Le planning de la semaine</p>
+<p class="eyebrow">03 · The week's schedule</p>
 <hgroup>
-  <h1>Pièces en attente</h1>
-  <p>Semaine du 1<sup>er</sup> au 5 décembre : les interventions bloquées sur une pièce, et où la pièce se trouve déjà.</p>
+  <h1>Parts on hold</h1>
+  <p>Week of 1 to 5 December: the jobs blocked on a spare part, and where that part already is.</p>
 </hgroup>
 
 <!-- Impact banner: the 4 ways to get the awaited part, sized by count (from brain.json). -->
 <section class="impact fade-in">
-  <p><span class="big">{{ fixable }}</span> interventions débloquables aujourd'hui, sans rien commander</p>
-  <p class="sub">= {{ fixable }} deuxièmes visites évitées cette semaine, soit ≈ {{ "{:,}".format(fixable * 219).replace(",", " ") }} € de capacité technicien libérée
-    (à 219 €, la facture moyenne d'un dépannage à Paris)</p>
-  <div class="stack" role="img" aria-label="Répartition des {{ jobs | length }} interventions en attente">
+  <p><span class="big">{{ fixable }}</span> jobs can be unblocked today, without ordering anything</p>
+  <p class="sub">= {{ fixable }} second visits avoided this week, ≈ €{{ "{:,}".format(fixable * 219) }} of technician time freed up
+    (at €219, the average bill for a breakdown visit in Paris)</p>
+  <div class="stack" role="img" aria-label="Breakdown of the {{ jobs | length }} jobs on hold">
     {% for kind in ["warehouse", "van", "transfer", "order"] %}
     <span class="k-{{ kind }}" style="width: {{ 100 * counts[kind] / (jobs | length) }}%"></span>
     {% endfor %}
   </div>
   <div class="legend">
     {% for kind, label in FILTER.items() %}<span><i class="k-{{ kind }}"></i>{{ label }} · {{ counts[kind] }}</span>{% endfor %}
-    <span>sur {{ jobs | length }} en attente d'une pièce</span>
+    <span>out of {{ jobs | length }} waiting for a part</span>
   </div>
 </section>
-<p class="muted"><a href="#ventes">Pendant que vous y êtes : {{ offer_counts.values() | sum }} offres à proposer sur les visites de la semaine ↓</a></p>
+<p class="muted"><a href="#ventes">While you're there: {{ offer_counts.values() | sum }} offers to make on this week's visits ↓</a></p>
 
 <!-- Filters: one chip per way to get the part. Counts come straight from brain.json. -->
 <div class="chips">
-  <button class="chip" data-kind="all" aria-pressed="true">Toutes · {{ jobs | length }}</button>
+  <button class="chip" data-kind="all" aria-pressed="true">All · {{ jobs | length }}</button>
   {% for kind, label in FILTER.items() %}
   <button class="chip outline" data-kind="{{ kind }}" aria-pressed="false">{{ label }} · {{ counts[kind] }}</button>
   {% endfor %}
@@ -40,20 +40,20 @@
   <article class="job" data-id="{{ j.id }}" data-kind="{{ fix.kind }}" style="view-transition-name: {{ j.id }}">
     <div class="when">
       <span class="badge {{ j.priority }}">{{ j.priority }}</span>
-      {{ j.date[8:10] }}/{{ j.date[5:7] }} · {{ j.slot.replace(":00", "h").replace("-", "–") }}
+      {{ j.date[8:10] }}/{{ j.date[5:7] }} · {{ j.slot.replace("-", "–") }}
       <span class="muted">· {{ j.agency }}</span>
     </div>
     <div class="what">
       <strong>{{ j.customer_name }}</strong><br>
-      <span class="muted">{{ j.machine_label }} · technicien prévu : {{ j.tech_name }}</span><br>
-      Pièce : {{ j.part_label }} <span class="code">{{ j.part }}</span>
+      <span class="muted">{{ j.machine_label }} · planned technician: {{ j.tech_name }}</span><br>
+      Part: {{ j.part_label }} <span class="code">{{ j.part }}</span>
     </div>
     <div class="fix {{ fix.kind }}">
       {{ ACTION[fix.kind] }}
       {%- if fix.kind == "van" %} {{ fix.tech_name }}{% elif fix.site %} {{ fix.site }}{% endif %}
-      {%- if fix.qty %} <span class="muted">({{ fix.qty }} en stock)</span>{% endif %}
+      {%- if fix.qty %} <span class="muted">({{ fix.qty }} in stock)</span>{% endif %}
       <button class="validate {{ 'secondary' if fix.kind == 'order' else '' }}">
-        {{ "Valider la commande" if fix.kind == "order" else "Valider le transfert" }}
+        {{ "Approve the order" if fix.kind == "order" else "Approve the hand-off" }}
       </button>
     </div>
   </article>
@@ -62,14 +62,14 @@
 
 <!-- Sales box: offers on machines we already visit this week. A salesperson approves each one. -->
 {% set OFFER = {
-  "leak_check": "Contrôle d'étanchéité obligatoire dû, pas de contrat",
-  "contract": "Client avec 6 pannes ou plus en 24 mois, pas de contrat sur cette machine",
-  "r404a": "Fluide R404A (en voie d'interdiction) : devis de remplacement",
+  "leak_check": "Mandatory leak check due, no contract",
+  "contract": "Customer with 6 or more breakdowns in 24 months, no contract on this machine",
+  "r404a": "R404A refrigerant (being phased out): replacement quote",
 } %}
 <section id="ventes">
-  <p class="eyebrow reveal">04 · Ventes</p>
-  <h2>Pendant que vous y êtes</h2>
-  <p class="muted">{{ offer_counts.values() | sum }} offres repérées sur {{ offer_jobs }} des {{ total_jobs }} visites prévues cette semaine. Un commercial valide chaque proposition ; rien n'est envoyé.</p>
+  <p class="eyebrow reveal">04 · Sales box</p>
+  <h2>While you're there</h2>
+  <p class="muted">{{ offer_counts.values() | sum }} offers spotted on {{ offer_jobs }} of the {{ total_jobs }} visits planned this week. A salesperson approves each one; nothing is sent.</p>
   {% for kind, label in OFFER.items() %}
   <details>
     <summary><strong>{{ offer_counts[kind] }}</strong> · {{ label }}</summary>
@@ -79,11 +79,11 @@
         <span>
           {{ o.job.date[8:10] }}/{{ o.job.date[5:7] }} · <strong>{{ o.job.customer_name }}</strong>
           <span class="muted" title="{{ o.job.machine }}">· {{ o.job.machine_label }}</span><br>
-          {%- if kind == "leak_check" %} Contrôle d'étanchéité dû, pas de contrat : <strong>{{ o.price }} €</strong>
-          {%- elif kind == "contract" %} {{ o.breakdowns }} pannes en 24 mois, pas de contrat : proposer un contrat d'entretien
-          {%- else %} Machine au R404A : proposer un devis de remplacement{% endif %}
+          {%- if kind == "leak_check" %} Leak check due, no contract: <strong>€{{ o.price }}</strong>
+          {%- elif kind == "contract" %} {{ o.breakdowns }} breakdowns in 24 months, no contract: offer a maintenance contract
+          {%- else %} Machine running on R404A: offer a replacement quote{% endif %}
         </span>
-        <button class="propose outline">Proposer</button>
+        <button class="propose outline">Propose</button>
       </li>
     {% endfor %}
     </ul>
@@ -92,7 +92,7 @@
 </section>
 
 <script>
-// One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Enregistré (démo)").
+// One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Saved (demo)").
 const KEY = "board-validated";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const save = ids => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch {} };
@@ -102,7 +102,7 @@ function showValidated() {
   document.querySelectorAll("article.job").forEach(job => {
     if (!ids.includes(job.dataset.id)) return;
     const button = job.querySelector("button.validate");
-    button.textContent = "Enregistré (démo)";
+    button.textContent = "Saved (demo)";
     button.classList.add("ok");
     button.disabled = true;
   });
@@ -139,7 +139,7 @@ function showProposed() {
   document.querySelectorAll("ul.offers li").forEach(li => {
     if (!ids.includes(li.dataset.id)) return;
     const button = li.querySelector("button.propose");
-    button.textContent = "Enregistré (démo)";
+    button.textContent = "Saved (demo)";
     button.classList.add("ok");
     button.disabled = true;
   });

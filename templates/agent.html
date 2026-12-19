@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Agent vocal{% endblock %}
-{% set MOTIF = {"nouvelle_panne": "Nouvelle panne", "suivi_intervention": "Suivi d'intervention", "devis": "Devis",
-                "facture": "Facture", "question": "Question", "autre": "Autre demande"} %}
+{% block title %}Voice agent{% endblock %}
+{% set MOTIF = {"nouvelle_panne": "New breakdown", "suivi_intervention": "Visit follow-up", "devis": "Quote",
+                "facture": "Invoice", "question": "Question", "autre": "Other request"} %}
 {% block content %}
 <style>
   .call { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1.5rem; align-items: start; }
@@ -33,61 +33,64 @@
   .stored h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
 </style>
 
-<p class="eyebrow">06 · L'agent vocal</p>
+<p class="eyebrow">06 · The voice agent</p>
 <hgroup>
-  <h1>L'agent IA rappelle les clients</h1>
-  <p>Choisissez un appelant resté sans réponse. L'agent l'appelle, parle à voix haute et répond avec ce que nos données disent de ce client : ses machines, son contrat, sa dernière visite, le technicien disponible. Jouez le client au micro (Chrome).</p>
+  <h1>The AI agent calls customers back</h1>
+  <p>Pick a caller nobody answered. The agent calls them, speaks out loud and answers with what our data says about this customer: their machines, their contract, their last visit, the technician available. Play the customer on the mic (Chrome).</p>
 </hgroup>
 
 <div class="call">
   <aside>
-    <label for="who">Appelant à rappeler</label>
+    <label for="who">Caller to call back</label>
     <select id="who">
       {% for c in calls %}
       <option value="{{ c.phone }}" {% if c.phone == chosen.phone %}selected{% endif %}>
-        {{ c.customer_name or "Appelant inconnu" }} · {{ MOTIF.get(c.motif, "Sans motif") }}
+        {{ c.customer_name or "Unknown caller" }} · {{ MOTIF.get(c.motif, "No reason given") }}
       </option>
       {% endfor %}
     </select>
     <div class="callee" id="callee">
       {% for c in calls %}
       <div data-phone="{{ c.phone }}" {% if c.phone != chosen.phone %}hidden{% endif %}>
-        <p><strong>{{ c.customer_name or "Appelant inconnu" }}</strong>{% if c.city %} <span class="muted">· {{ c.city }}</span>{% endif %}</p>
+        <p><strong>{{ c.customer_name or "Unknown caller" }}</strong>{% if c.city %} <span class="muted">· {{ c.city }}</span>{% endif %}</p>
         <p class="muted">{{ c.phone }}</p>
-        <p>{{ c.tries }} appel{{ "s" if c.tries > 1 }} sans réponse, le dernier le {{ c.last[8:10] }}/{{ c.last[5:7] }} à {{ c.last[11:13] }}h{{ c.last[14:16] }}</p>
+        <p>{{ c.tries }} missed call{{ "s" if c.tries > 1 }}, the last on {{ c.last[8:10] }}/{{ c.last[5:7] }} at {{ c.last[11:13] }}:{{ c.last[14:16] }}</p>
         {% if c.motif %}<p><span class="badge {{ 'P1' if c.motif == 'nouvelle_panne' else '' }}">{{ MOTIF[c.motif] }}</span></p>{% endif %}
       </div>
       {% endfor %}
     </div>
     <div class="controls">
-      <button id="start">📞 Lancer l'appel</button>
-      <button id="mic" class="mic secondary" disabled>🎤 Parler</button>
-      <button id="hangup" class="secondary outline" disabled>Raccrocher</button>
+      <button id="start">📞 Start the call</button>
+      <button id="mic" class="mic secondary" disabled>🎤 Speak</button>
+      <button id="hangup" class="secondary outline" disabled>Hang up</button>
     </div>
     <p class="status" id="status"></p>
   </aside>
 
   <section>
     <div class="transcript" id="transcript">
-      <p class="muted">La conversation s'affiche ici. Rien n'est réellement composé : c'est une démonstration dans le navigateur.</p>
+      <p class="muted">The conversation shows here. No number is really dialled: this is a demo in the browser.</p>
     </div>
     <form class="type" id="typeForm">
-      <input id="typed" placeholder="Ou tapez la réponse du client…" autocomplete="off" disabled>
-      <button type="submit" class="secondary" disabled>Envoyer</button>
+      <input id="typed" placeholder="Or type the customer's answer…" autocomplete="off" disabled>
+      <button type="submit" class="secondary" disabled>Send</button>
     </form>
     <div class="stored" id="stored"></div>
   </section>
 </div>
 
 <script>
-// Voice loop: the browser listens (Web Speech API, fr-FR), /api/call asks Claude with the caller's file,
+// Voice loop: the browser listens (Web Speech API, en-GB), /api/call asks Claude with the caller's file,
 // the browser speaks the answer, then listens again. Nothing leaves the browser except the text of the call.
 const $ = id => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let turns = [], live = false, busy = false, recog = null, listening = false;
 
 function voice() {
-  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("fr"));
+  // An English voice: British first, then any English one; a natural-sounding voice when there is one.
+  const all = speechSynthesis.getVoices();
+  const gb = all.filter(v => v.lang.replace("_", "-").startsWith("en-GB"));
+  const voices = gb.length ? gb : all.filter(v => v.lang.startsWith("en"));
   return voices.find(v => /google|natural|online/i.test(v.name)) || voices[0];
 }
 speechSynthesis.onvoiceschanged = () => {};
@@ -95,7 +98,7 @@ speechSynthesis.onvoiceschanged = () => {};
 function bubble(role, text, extra = "") {
   const div = document.createElement("div");
   div.className = `bubble ${role} ${extra}`;
-  div.innerHTML = `<small>${role === "assistant" ? "Agent Brévane" : "Client"}</small>`;
+  div.innerHTML = `<small>${role === "assistant" ? "Brévane agent" : "Customer"}</small>`;
   div.append(text);
   $("transcript").append(div);
   div.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -108,7 +111,7 @@ function speak(text) {
   return new Promise(resolve => {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "fr-FR"; u.rate = 1.05;
+    u.lang = "en-GB"; u.rate = 1.05;
     const v = voice(); if (v) u.voice = v;
     u.onend = u.onerror = resolve;
     speechSynthesis.speak(u);
@@ -117,18 +120,18 @@ function speak(text) {
 
 async function agentTurn() {
   busy = true;
-  status("L'agent réfléchit…");
+  status("The agent is thinking…");
   const wait = bubble("assistant", "…", "thinking");
   try {
     const r = await fetch("/api/call", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: $("who").value, turns }) });
     const data = await r.json();
     wait.remove();
-    if (!r.ok) throw new Error(data.detail || "Erreur");
+    if (!r.ok) throw new Error(data.detail || "Error");
     if (!live) return;
     turns.push({ role: "assistant", text: data.say });
     bubble("assistant", data.say);
-    status("L'agent parle…");
+    status("The agent is speaking…");
     await speak(data.say);
   } catch (e) {
     wait.remove();
@@ -147,20 +150,20 @@ function customerSays(text) {
 }
 
 function listen() {
-  if (!Recognition || !live || busy || listening) { if (live && !busy) status("À vous : répondez au micro ou tapez la réponse."); return; }
+  if (!Recognition || !live || busy || listening) { if (live && !busy) status("Your turn: answer on the mic or type the answer."); return; }
   recog = new Recognition();
-  recog.lang = "fr-FR"; recog.interimResults = false; recog.maxAlternatives = 1;
-  recog.onstart = () => { listening = true; $("mic").classList.add("listening"); status("À vous : parlez, l'agent écoute…"); };
+  recog.lang = "en-GB"; recog.interimResults = false; recog.maxAlternatives = 1;
+  recog.onstart = () => { listening = true; $("mic").classList.add("listening"); status("Your turn: speak, the agent is listening…"); };
   recog.onresult = e => customerSays(e.results[0][0].transcript);
-  recog.onend = () => { listening = false; $("mic").classList.remove("listening"); if (live && !busy) status("Cliquez sur 🎤 Parler pour répondre."); };
+  recog.onend = () => { listening = false; $("mic").classList.remove("listening"); if (live && !busy) status("Click 🎤 Speak to answer."); };
   recog.onerror = () => {};
   try { recog.start(); } catch {}
 }
 
 $("start").onclick = () => {
-  live = true; turns = [{ role: "user", text: "Allô ?" }];
+  live = true; turns = [{ role: "user", text: "Hello?" }];
   $("transcript").innerHTML = "";
-  bubble("user", "Allô ?");
+  bubble("user", "Hello?");
   ["mic", "hangup", "typed"].forEach(id => $(id).disabled = false);
   $("typeForm").querySelector("button").disabled = false;
   $("start").disabled = true; $("who").disabled = true;
@@ -168,51 +171,51 @@ $("start").onclick = () => {
 };
 $("mic").onclick = () => { if (listening) recog.stop(); else listen(); };
 // Hang-up: Claude reads the call; if it is successful (visit agreed, or a colleague to call back), the request
-// is stored: server logs (like "Approuver") + this browser's localStorage, and the caller counts as called back.
+// is stored: server logs (like "Approve") + this browser's localStorage, and the caller counts as called back.
 const REQ_KEY = "call-requests", CALLED_KEY = "callbacks-done";
 const loadJSON = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
-const OUTCOME = { visite_acceptee: "Visite acceptée", rappel_collegue: "Un collègue rappelle",
-                  visite_deja_prevue: "Visite déjà prévue", sans_suite: "Sans suite" };
+const OUTCOME = { visite_acceptee: "Visit accepted", rappel_collegue: "A colleague calls back",
+                  visite_deja_prevue: "Visit already planned", sans_suite: "No follow-up" };
 const esc = t => String(t ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 function requestCard(r, when) {
   return `<article class="request">
-    <p><strong>✅ Demande enregistrée</strong> · ${esc(OUTCOME[r.outcome])}
+    <p><strong>✅ Request saved</strong> · ${esc(OUTCOME[r.outcome])}
       <span class="badge ${r.urgency === "P1" ? "P1" : ""}">${esc(r.urgency)}</span>
       ${when ? `<span class="muted">· ${esc(when)}</span>` : ""}</p>
     <p><strong>${esc(r.customer_name)}</strong>${r.city ? ` <span class="muted">· ${esc(r.city)}</span>` : ""} <span class="muted">· ${esc(r.phone)}</span></p>
     ${r.machine ? `<p>${esc(r.machine)}${r.problem ? ` : ${esc(r.problem)}` : ""}</p>` : r.problem ? `<p>${esc(r.problem)}</p>` : ""}
-    ${r.visit_day ? `<p>Visite ${esc(r.visit_day)} avec ${esc(r.technician)}</p><p class="muted">${esc(r.billing)}</p>` : ""}
+    ${r.visit_day ? `<p>Visit ${esc(r.visit_day)} with ${esc(r.technician)}</p><p class="muted">${esc(r.billing)}</p>` : ""}
     <p class="muted">${esc(r.summary)}</p>
   </article>`;
 }
 
 function showStored() {
   const list = loadJSON(REQ_KEY);
-  $("stored").innerHTML = list.length ? `<h2>Demandes créées par l'agent (${list.length})</h2>` +
+  $("stored").innerHTML = list.length ? `<h2>Requests created by the agent (${list.length})</h2>` +
     list.slice().reverse().map(x => requestCard(x.request, x.at)).join("") : "";
 }
 
 async function endCall() {
-  if (turns.length < 3) { status("Appel terminé : rien à enregistrer."); return; }
-  status("L'agent rédige la demande…");
+  if (turns.length < 3) { status("Call ended: nothing to save."); return; }
+  status("The agent is writing up the request…");
   try {
     const r = await fetch("/api/call/end", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone: $("who").value, turns }) });
     const data = await r.json();
-    if (!r.ok) throw new Error(data.detail || "Erreur");
+    if (!r.ok) throw new Error(data.detail || "Error");
     if (data.stored) {
-      const at = new Date().toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+      const at = new Date().toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
       try {
         localStorage.setItem(REQ_KEY, JSON.stringify([...loadJSON(REQ_KEY), { at, request: data.request }]));
         localStorage.setItem(CALLED_KEY, JSON.stringify([...new Set([...loadJSON(CALLED_KEY), data.request.phone])]));
       } catch {}
       $("transcript").insertAdjacentHTML("beforeend", requestCard(data.request));
       showStored();
-      status("Appel terminé : demande enregistrée (démo : rien n'est envoyé).");
+      status("Call ended: request saved (demo: nothing is sent).");
     } else {
-      $("transcript").insertAdjacentHTML("beforeend", `<article class="request none"><p><strong>${esc(OUTCOME[data.outcome])}</strong> : rien à enregistrer.</p>${data.summary ? `<p class="muted">${esc(data.summary)}</p>` : ""}</article>`);
-      status("Appel terminé : rien à enregistrer.");
+      $("transcript").insertAdjacentHTML("beforeend", `<article class="request none"><p><strong>${esc(OUTCOME[data.outcome])}</strong>: nothing to save.</p>${data.summary ? `<p class="muted">${esc(data.summary)}</p>` : ""}</article>`);
+      status("Call ended: nothing to save.");
     }
   } catch (e) {
     status(e.message);
@@ -232,6 +235,6 @@ $("who").onchange = () => {
   document.querySelectorAll("#callee [data-phone]").forEach(d => d.hidden = d.dataset.phone !== $("who").value);
   history.replaceState(null, "", `/agent?phone=${encodeURIComponent($("who").value)}`);
 };
-if (!Recognition) status("Micro non disponible dans ce navigateur : tapez les réponses du client (Chrome conseillé).");
+if (!Recognition) status("No microphone in this browser: type the customer's answers (Chrome recommended).");
 </script>
 {% endblock %}

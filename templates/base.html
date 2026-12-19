@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Bureau SAV{% endblock %} · Brévane Froid & Cuisine</title>
+  <title>{% block title %}After-sales desk{% endblock %} · Brévane Froid & Cuisine</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap">
@@ -39,7 +39,7 @@
     hgroup p { color: var(--ink-2); }
     strong { font-variant-numeric: tabular-nums; }
 
-    /* Eyebrow: small pill with a red dot above a section, like "01 · LE PROBLÈME". */
+    /* Eyebrow: small pill with a red dot above a section, like "01 · THE PROBLEM". */
     .eyebrow + :is(h1, h2, hgroup) { margin-top: 0; }
     .eyebrow { display: inline-flex; align-items: center; gap: .5rem; padding: .28rem .8rem; border-radius: 999px;
       border: 1px solid rgba(200, 16, 46, .18); background: rgba(200, 16, 46, .05);
@@ -287,14 +287,14 @@
           <!-- Snowflake: Brévane repairs fridges and kitchens ("Froid & Cuisine"). -->
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>
         </span>
-        Brévane<small>Bureau SAV · IA</small>
+        Brévane<small>After-sales desk · AI</small>
       </li></ul>
       <ul>
-        <li><a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Demandes clients</a></li>
-        <li><a href="/board" {% if request.url.path == "/board" %}aria-current="page"{% endif %}>Pièces en attente</a></li>
-        <li><a href="/rappels" {% if request.url.path == "/rappels" %}aria-current="page"{% endif %}>Appels à rappeler</a></li>
-        <li><a href="/agent" {% if request.url.path == "/agent" %}aria-current="page"{% endif %}>Agent vocal</a></li>
-        <li><a href="/impayes" {% if request.url.path == "/impayes" %}aria-current="page"{% endif %}>Impayés</a></li>
+        <li><a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Customer requests</a></li>
+        <li><a href="/board" {% if request.url.path == "/board" %}aria-current="page"{% endif %}>Waiting for parts</a></li>
+        <li><a href="/rappels" {% if request.url.path == "/rappels" %}aria-current="page"{% endif %}>Missed calls</a></li>
+        <li><a href="/agent" {% if request.url.path == "/agent" %}aria-current="page"{% endif %}>Voice agent</a></li>
+        <li><a href="/impayes" {% if request.url.path == "/impayes" %}aria-current="page"{% endif %}>Unpaid invoices</a></li>
       </ul>
     </nav>
   </header>
@@ -302,7 +302,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="container muted">
-    Données : jeu de données de l'événement (synthétique). Rien n'est envoyé : chaque action est validée par une personne.
+    Data: the event dataset (synthetic). Nothing is sent: a person approves every action.
   </footer>
   <script>
   // Look only: counts the board's headline figure up when it comes into view, and moves the glow under the pointer.
@@ -310,17 +310,18 @@
   (() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // Counts "20,5 %", "6 sur 62", "1 234" up from 0, then puts the exact rendered text back.
+    // Counts "20.5%", "6 of 62", "1,234" up from 0, then puts the exact rendered text back.
+    // A comma counts as a thousands separator only when a digit follows it ("21, of which" keeps its comma).
     function countUp(el) {
       const text = el.textContent;
-      const m = text.match(/\d[\d\u00a0\u202f ]*(?:,\d+)?/);
+      const m = text.match(/\d(?:[\d\u00a0\u202f ]|,(?=\d))*(?:\.\d+)?/);
       if (!m) return;
-      const decimals = (m[0].split(",")[1] || "").length;
-      const target = parseFloat(m[0].replace(/[\u00a0\u202f ]/g, "").replace(",", "."));
+      const decimals = (m[0].split(".")[1] || "").length;
+      const target = parseFloat(m[0].replace(/[,\u00a0\u202f ]/g, ""));
       const t0 = performance.now(), ms = 1100;
       const frame = now => {
         const p = Math.min(1, (now - t0) / ms), eased = 1 - Math.pow(1 - p, 3);
-        const v = (target * eased).toLocaleString("fr-FR", {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+        const v = (target * eased).toLocaleString("en-GB", {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
         el.textContent = p < 1 ? text.replace(m[0].trimEnd(), v) : text;
         if (p < 1) requestAnimationFrame(frame);
       };

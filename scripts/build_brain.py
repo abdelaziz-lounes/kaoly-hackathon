@@ -18,21 +18,73 @@ BOARD_DAY = date(2026, 12, 1)  # "today" for leak-check due dates
 
 # Our own short labels, written from the typical customer wording of each code (the data has no labels).
 FAULT_LABELS = {
-    "FROID-01": "Plus de froid",
-    "FROID-02": "La température monte",
-    "FROID-03": "Givre sur l'évaporateur",
-    "FROID-04": "Ventilateur bruyant",
-    "FROID-05": "Flaque d'eau (dégivrage)",
-    "GLACE-01": "Machine à glaçons : plus de glace",
-    "GLACE-02": "Machine à glaçons : glaçons mal formés",
-    "EAU-01": "Fuite d'eau",
-    "EAU-02": "Ne vidange plus",
-    "CHAUD-01": "Ne chauffe plus",
-    "ELEC-01": "Ne s'allume plus / disjoncte",
-    "MECA-01": "Porte qui ferme mal",
-    "MECA-02": "Vibrations, bruit mécanique",
-    "AUTRE": "Autre panne",
+    "FROID-01": "No cooling",
+    "FROID-02": "Temperature rising",
+    "FROID-03": "Frost on the evaporator",
+    "FROID-04": "Noisy fan",
+    "FROID-05": "Puddle of water (defrost)",
+    "GLACE-01": "Ice machine: no ice",
+    "GLACE-02": "Ice machine: badly formed ice",
+    "EAU-01": "Water leak",
+    "EAU-02": "Not draining",
+    "CHAUD-01": "Not heating",
+    "ELEC-01": "Won't switch on / trips the breaker",
+    "MECA-01": "Door not closing properly",
+    "MECA-02": "Vibration, mechanical noise",
+    "AUTRE": "Other fault",
 }
+
+# The app's screens are in English: machine types, rooms and part names are translated once, here.
+MACHINE_TYPES = {
+    "Armoire réfrigérée": "Refrigerated cabinet",
+    "Vitrine réfrigérée": "Refrigerated display case",
+    "Chambre froide positive": "Walk-in cold room",
+    "Chambre froide négative": "Walk-in freezer",
+    "Saladette / table réfrigérée": "Refrigerated prep table",
+    "Lave-vaisselle à capot": "Hood dishwasher",
+    "Machine à glaçons": "Ice machine",
+    "Four mixte": "Combi oven",
+    "Groupe de condensation": "Condensing unit",
+    "Hotte d'extraction": "Extractor hood",
+    "Fourneau / plaque": "Range / hob",
+    "Cellule de refroidissement": "Blast chiller",
+}
+PLACES = {
+    "cour": "courtyard", "comptoir": "counter", "cave": "cellar", "laboratoire": "prep room", "salle": "dining room",
+    "sous-sol": "basement", "réserve": "storeroom", "toit (groupe)": "roof (unit)", "arrière-boutique": "back room",
+    "cuisine": "kitchen",
+}
+# A part's name is one of these, then its brand and a number: "Compresseur hermétique Polarys 100".
+PART_NAMES = {
+    "Surchauffeur / chaudière": "Superheater / boiler",
+    "Pompe de vidange": "Drain pump",
+    "Électrovanne d'arrivée d'eau": "Water inlet solenoid valve",
+    "Moteur d'extraction": "Extraction motor",
+    "Résistance de dégivrage": "Defrost heater",
+    "Compresseur hermétique": "Hermetic compressor",
+    "Bras de lavage / rinçage": "Wash / rinse arm",
+    "Détendeur thermostatique": "Thermostatic expansion valve",
+    "Ventilateur condenseur": "Condenser fan",
+    "Générateur de vapeur / résistance four": "Steam generator / oven element",
+    "Ventilateur évaporateur EC": "EC evaporator fan",
+    "Régulateur électronique / carte de commande": "Electronic controller / control board",
+    "Filtre déshydrateur": "Filter drier",
+    "Recharge fluide frigorigène (kg)": "Refrigerant recharge (kg)",
+    "Joint de porte magnétique": "Magnetic door gasket",
+    "Contacteur / relais": "Contactor / relay",
+    "Thermostat mécanique universel": "Universal mechanical thermostat",
+    "Condensateur de démarrage": "Start capacitor",
+    "Charnière / ferme-porte": "Hinge / door closer",
+    "Sonde de température NTC": "NTC temperature probe",
+}
+
+
+def part_name(label):
+    label = label.strip()
+    for fr, en in PART_NAMES.items():
+        if label.startswith(fr):
+            return en + label[len(fr):]
+    return label
 
 # Global warming potential per refrigerant (data/context-en/documents/memo_fluides_frigorigenes_2026.md).
 GWP = {"R404A": 3922, "R134a": 1430, "R452A": 2140, "R449A": 1397, "R290": 3, "R744": 1}
@@ -87,10 +139,10 @@ def build_machines(parc_rows):
     for r in parc_rows:
         machines[r["client_ref"]].append({
             "id": r["equipement_id"],
-            "type": r["type"],
+            "type": MACHINE_TYPES.get(r["type"], r["type"]),
             "brand": r["marque"],
             "model": r["modele"],
-            "place": r["localisation"],
+            "place": PLACES.get(r["localisation"], r["localisation"]),
             "gas": r["fluide"],
             "charge_kg": parse_french_number(r["charge_kg"]),
             "contract": r["contrat_id"],
@@ -172,7 +224,7 @@ def build_fault_codes(idf_rows):
 def build_stock():
     """Parts catalogue, warehouse stock and van stock (only what is actually there)."""
     parts = {
-        r["ref"]: {"label": r["libelle"], "family": r["famille"], "brand": r["marque"],
+        r["ref"]: {"label": part_name(r["libelle"]), "family": r["famille"], "brand": r["marque"],
                    "price": parse_french_number(r["prix_vente_ht"])}
         for r in load_csv("stock/catalogue_pieces.csv")
     }
@@ -317,13 +369,13 @@ QUEUE_AGENCY = {"SAV IDF": "Gennevilliers", "SAV Lyon": "Vénissieux"}
 # Most useful caller's choice first: a new breakdown beats a follow-up, which beats a plain question.
 MOTIF_RANK = ["nouvelle_panne", "suivi_intervention", "devis", "facture", "question", "autre", ""]
 JOB_TYPES = {
-    "depannage": "Dépannage", "DEP": "Dépannage", "revisite": "Deuxième visite", "RETOUR": "Deuxième visite",
-    "controle_etancheite": "Contrôle d'étanchéité", "CTRL FLUIDE": "Contrôle d'étanchéité",
-    "preventive": "Entretien", "PREV": "Entretien", "installation": "Installation", "INSTAL": "Installation",
-    "visite_devis": "Visite pour devis", "VISITE": "Visite pour devis",
+    "depannage": "Breakdown repair", "DEP": "Breakdown repair", "revisite": "Second visit", "RETOUR": "Second visit",
+    "controle_etancheite": "Leak check", "CTRL FLUIDE": "Leak check",
+    "preventive": "Maintenance", "PREV": "Maintenance", "installation": "Installation", "INSTAL": "Installation",
+    "visite_devis": "Visit for a quote", "VISITE": "Visit for a quote",
 }
-JOB_RESULTS = {"resolu": "résolu", "piece_a_commander": "pièce à commander", "non_resolu": "non résolu",
-               "devis_a_faire": "devis à faire", "client_absent": "client absent", "annulee": "annulée"}
+JOB_RESULTS = {"resolu": "fixed", "piece_a_commander": "part to order", "non_resolu": "not fixed",
+               "devis_a_faire": "quote to prepare", "client_absent": "customer not there", "annulee": "cancelled"}
 
 
 def digits(phone):
@@ -578,7 +630,7 @@ def print_checks(brain):
     display_case = next((m for m in demo_machines if m["id"] == "EQ-133265"), {})
     print(f"CLI-12470: {len(demo_machines)} machines (expect 11), "
           f"EQ-133265 contract {display_case.get('contract')} (expect CT-IDF-0335)")
-    print(f"Polarys display case frost (FROID-03): {brain['part_stats'].get('FROID-03|Polarys|Vitrine réfrigérée', [])[:3]} "
+    print(f"Polarys display case frost (FROID-03): {brain['part_stats'].get('FROID-03|Polarys|Refrigerated display case', [])[:3]} "
           f"(expect SONDE-UNI-100 x12, REGUL-POL-100 x9)")
     print(f"  SONDE-UNI-100 in E048's van: {'E048' in vans_with_probe}; "
           f"REGUL-POL-100 in warehouses: {brain['warehouses'].get('REGUL-POL-100')} (expect 3 in Gennevilliers)")
