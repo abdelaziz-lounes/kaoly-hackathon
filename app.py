@@ -11,17 +11,22 @@ import ai
 import brain
 import triage
 
-app = FastAPI(title="Brévane – bureau SAV")
+app = FastAPI(title="Brévane – after-sales desk")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
 def euros(amount, cents=False):
-    """1234.5 -> '1 234 €', or '1 234,50 €' with cents (French format)."""
-    return (f"{amount:,.2f}" if cents else f"{amount:,.0f}").replace(",", "\u00a0").replace(".", ",") + "\u00a0€"
+    """1234.5 -> '€1,235', or '€1,234.50' with cents."""
+    return "€" + (f"{amount:,.2f}" if cents else f"{amount:,.0f}")
+
+
+def day_words(d):
+    """date(2026, 12, 1) -> '1 December 2026'."""
+    return f"{d.day} {d:%B %Y}"
 
 
 templates.env.filters["euros"] = euros
-templates.env.filters["num"] = lambda n: f"{n:,}".replace(",", "\u00a0")
+templates.env.filters["num"] = lambda n: f"{n:,}"
 
 
 @app.get("/")
@@ -71,7 +76,7 @@ def voice_agent(request: Request, phone: str = ""):
 
 
 # The four reminder steps compta@ already uses (build_brain.py REMINDER_STEPS), as email subjects.
-REMINDER_STEPS = ["Relance", "2e relance", "Dernière relance avant mise en demeure", "Mise en demeure"]
+REMINDER_STEPS = ["Reminder", "Second reminder", "Final reminder before formal notice", "Formal notice"]
 UNPAID_DAY = date(2026, 12, 1)  # the dataset's Monday, as BOARD_DAY in build_brain.py
 
 
@@ -112,7 +117,7 @@ class TriageIn(BaseModel):
 @app.post("/api/triage")
 def api_triage(payload: TriageIn):
     if not payload.email_id and not payload.body.strip():
-        raise HTTPException(422, "Choisissez un message ou collez-en un.")
+        raise HTTPException(422, "Pick a message or paste one.")
     try:
         return triage.run(payload.email_id, payload.sender, payload.subject, payload.body)
     except triage.NotFound as e:
@@ -144,11 +149,11 @@ def api_approve(card: ApproveIn):
         "reply": card.reply,
     }
     print(json.dumps({"approved": approved}, ensure_ascii=False), flush=True)
-    return {"status": "enregistré (démo)", "sent": False}
+    return {"status": "saved (demo)", "sent": False}
 
 
 class CallIn(BaseModel):
-    """The call so far: [{role: user|assistant, text}], starting with the customer's "Allô ?"."""
+    """The call so far: [{role: user|assistant, text}], starting with the customer's "Hello?"."""
     phone: str
     turns: list[dict] = []
 
@@ -157,10 +162,10 @@ class CallIn(BaseModel):
 def api_call(payload: CallIn):
     file = brain.caller_file(payload.phone)
     if file is None:
-        raise HTTPException(404, "Numéro inconnu dans la liste des appels à rappeler.")
-    turns = payload.turns[-20:] or [{"role": "user", "text": "Allô ?"}]
+        raise HTTPException(404, "This number is not in the list of calls to return.")
+    turns = payload.turns[-20:] or [{"role": "user", "text": "Hello?"}]
     if turns[0].get("role") != "user":
-        turns = [{"role": "user", "text": "Allô ?"}] + turns
+        turns = [{"role": "user", "text": "Hello?"}] + turns
     try:
         return {"say": ai.call_agent(file, turns)}
     except ai.AIError as e:
@@ -177,8 +182,8 @@ def api_call_end(payload: CallIn):
     Like /api/approve, no database: the request goes to the logs, and the page keeps it in localStorage."""
     c = brain.callback(payload.phone)
     if c is None:
-        raise HTTPException(404, "Numéro inconnu dans la liste des appels à rappeler.")
-    if not any(t.get("role") == "user" and t.get("text", "").strip() not in ("", "Allô ?") for t in payload.turns):
+        raise HTTPException(404, "This number is not in the list of calls to return.")
+    if not any(t.get("role") == "user" and t.get("text", "").strip() not in ("", "Hello?") for t in payload.turns):
         return {"stored": False, "outcome": "sans_suite", "request": None}
     labels = [brain.machine_label(m) for m in brain.machines(c["customer"])] if c["customer"] else []
     try:
@@ -205,16 +210,16 @@ def api_reminder(payload: ReminderIn):
     no contract while the machine is under one are left out: they must be corrected, not chased."""
     d = brain.debtor(payload.customer)
     if d is None:
-        raise HTTPException(404, "Client inconnu dans la liste des impayés.")
+        raise HTTPException(404, "This customer is not in the unpaid invoices list.")
     invoices = [i for i in d["invoices"] if not i["contract_doubt"]]
     if not invoices:
-        raise HTTPException(422, "Toutes les factures de ce client sont à corriger avant de relancer.")
+        raise HTTPException(422, "All of this customer's invoices must be corrected before any reminder.")
     facts = {
         "customer": d["name"], "contact": d["contact"], "step": d["step"],
-        "today": UNPAID_DAY.strftime("%d/%m/%Y"), "deadline": (UNPAID_DAY + timedelta(days=8)).strftime("%d/%m/%Y"),
-        "invoices": [{"number": i["no"], "date": date.fromisoformat(i["date"]).strftime("%d/%m/%Y"),
-                      "amount": euros(i["ttc"], cents=True) + " TTC", "days_late": i["days_late"]} for i in invoices],
-        "total": euros(sum(i["ttc"] for i in invoices), cents=True) + " TTC",
+        "today": day_words(UNPAID_DAY), "deadline": day_words(UNPAID_DAY + timedelta(days=8)),
+        "invoices": [{"number": i["no"], "date": day_words(date.fromisoformat(i["date"])),
+                      "amount": euros(i["ttc"], cents=True) + " incl. VAT", "days_late": i["days_late"]} for i in invoices],
+        "total": euros(sum(i["ttc"] for i in invoices), cents=True) + " incl. VAT",
     }
     try:
         body = ai.draft_reminder(facts)
@@ -222,11 +227,11 @@ def api_reminder(payload: ReminderIn):
         raise HTTPException(502, str(e))
     n = len(invoices)
     return {"to": d["to"], "body": body,
-            "subject": f"{REMINDER_STEPS[d['step']]} : {n} facture{'s' if n > 1 else ''} en attente de règlement"}
+            "subject": f"{REMINDER_STEPS[d['step']]}: {n} invoice{'s' if n > 1 else ''} awaiting payment"}
 
 
 @app.post("/api/relance/approve")
 def api_reminder_approve(payload: ReminderIn):
     """Human in the loop: accounts approved the reminder. Like /api/approve, we log it; nothing is sent."""
     print(json.dumps({"reminder_approved": payload.model_dump()}, ensure_ascii=False), flush=True)
-    return {"status": "enregistré (démo)", "sent": False}
+    return {"status": "saved (demo)", "sent": False}

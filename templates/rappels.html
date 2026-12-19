@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Appels à rappeler{% endblock %}
-{% set MOTIF = {"nouvelle_panne": "Nouvelle panne", "suivi_intervention": "Suivi d'intervention", "devis": "Devis",
-                "facture": "Facture", "question": "Question", "autre": "Autre demande"} %}
+{% block title %}Missed calls{% endblock %}
+{% set MOTIF = {"nouvelle_panne": "New breakdown", "suivi_intervention": "Job follow-up", "devis": "Quote",
+                "facture": "Invoice", "question": "Question", "autre": "Other request"} %}
 {% macro day(iso) %}{{ iso[8:10] }}/{{ iso[5:7] }}{% endmacro %}
 {% block content %}
-<p class="eyebrow">05 · Le téléphone</p>
+<p class="eyebrow">05 · The phone</p>
 <hgroup>
-  <h1>Appels à rappeler</h1>
-  <p>Du 16 au 30 novembre : les numéros qui ont appelé le SAV sans jamais avoir quelqu'un au bout, et dont la demande n'est arrivée par aucun autre canal. À rappeler lundi 1<sup>er</sup> décembre au matin.</p>
+  <h1>Missed calls to call back</h1>
+  <p>16 to 30 November: the numbers that called the after-sales desk and never reached anyone, and whose request came in through no other channel. To call back on Monday 1 December, first thing.</p>
 </hgroup>
 
 <!-- Impact banner: figures straight from brain.json (scripts/build_brain.py, build_callbacks). -->
 <section class="impact fade-in">
-  <p><span class="big">{{ calls | length }}</span> numéros ont appelé le SAV et personne ne les a rappelés</p>
-  <p class="sub">{{ unanswered }} appels sans réponse · {{ new_breakdowns }} nouvelle{{ "s" if new_breakdowns > 1 }} panne{{ "s" if new_breakdowns > 1 }} signalée{{ "s" if new_breakdowns > 1 }} ·
-    {{ known }} appelants reconnus grâce à leur numéro, avec leur dernière intervention</p>
+  <p><span class="big">{{ calls | length }}</span> numbers called the after-sales desk and nobody called them back</p>
+  <p class="sub">{{ unanswered }} unanswered calls · {{ new_breakdowns }} new breakdown{{ "s" if new_breakdowns > 1 }} reported ·
+    {{ known }} callers recognised from their number, with their last visit</p>
 </section>
 
 <div class="jobs">
@@ -22,35 +22,35 @@
   <article class="job" data-id="{{ c.phone }}">
     <div class="when">
       {% if c.motif %}<span class="badge {{ 'P1' if c.motif == 'nouvelle_panne' else '' }}">{{ MOTIF[c.motif] }}</span><br>{% endif %}
-      {{ day(c.last) }} · {{ c.last[11:13] }}h{{ c.last[14:16] }}
+      {{ day(c.last) }} · {{ c.last[11:16] }}
       <span class="muted">· {{ c.agency or c.queue }}</span><br>
-      <span class="muted">{{ c.tries }} appel{{ "s" if c.tries > 1 }}, attente jusqu'à {{ (c.wait_max_s / 60) | round | int }} min</span>
+      <span class="muted">{{ c.tries }} call{{ "s" if c.tries > 1 }}, waited up to {{ (c.wait_max_s / 60) | round | int }} min</span>
     </div>
     <div class="what">
       {% if c.customer %}
       <strong title="{{ c.customer }}">{{ c.customer_name }}</strong> <span class="muted">· {{ c.city }}</span><br>
         {% if c.last_job %}
-        <span class="muted">Dernière intervention, le {{ day(c.last_job.date) }}/{{ c.last_job.date[:4] }} :</span>
+        <span class="muted">Last visit, on {{ day(c.last_job.date) }}/{{ c.last_job.date[:4] }}:</span>
         {{ c.last_job.what }}{% if c.last_job.machine %} <span class="muted">· {{ c.last_job.machine }}</span>{% endif %}
         {%- if c.last_job.result %} → {{ c.last_job.result }}{% endif %}<br>
         {% endif %}
-        {% if c.next_visit %}Visite prévue le {{ day(c.next_visit.date) }} avec {{ c.next_visit.tech_name }}{% endif %}
+        {% if c.next_visit %}Visit planned on {{ day(c.next_visit.date) }} with {{ c.next_visit.tech_name }}{% endif %}
       {% else %}
-      <strong>Appelant inconnu</strong><br>
-      <span class="muted">Numéro absent du fichier clients : demander le nom de l'établissement.</span>
+      <strong>Unknown caller</strong><br>
+      <span class="muted">Number not in the customer file: ask for the name of the business.</span>
       {% endif %}
     </div>
     <div class="fix order">
       <strong>{{ c.phone }}</strong>
-      <a href="/agent?phone={{ c.phone | urlencode }}" role="button" class="secondary">📞 Rappeler avec l'agent IA</a>
-      <button class="called">Marquer comme rappelé</button>
+      <a href="/agent?phone={{ c.phone | urlencode }}" role="button" class="secondary">📞 Call back with the AI agent</a>
+      <button class="called">Mark as called back</button>
     </div>
   </article>
 {% endfor %}
 </div>
 
 <script>
-// One click per call made. Nothing is dialled: called numbers are kept in localStorage ("Rappelé (démo)").
+// One click per call made. Nothing is dialled: called numbers are kept in localStorage ("Called back (demo)").
 const CALLED_KEY = "callbacks-done";
 const loadCalled = () => { try { return JSON.parse(localStorage.getItem(CALLED_KEY)) || []; } catch { return []; } };
 function showCalled() {
@@ -58,7 +58,7 @@ function showCalled() {
   document.querySelectorAll("article.job").forEach(row => {
     if (!ids.includes(row.dataset.id)) return;
     const button = row.querySelector("button.called");
-    button.textContent = "Rappelé (démo)";
+    button.textContent = "Called back (demo)";
     button.classList.add("ok");
     button.disabled = true;
   });

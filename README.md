@@ -36,27 +36,27 @@ Two screens that do the searching the refused hires would have done. Claude does
    - the customer, even when 9 customers share the sender's address;
    - the machine, and what its contract pays for;
    - the urgency;
-   - the 3 spare parts most often fitted for that fault on that brand, and where each one is today: a technician's van, the warehouse, a transfer, or "à commander";
+   - the 3 spare parts most often fitted for that fault on that brand, and where each one is today: a technician's van, the warehouse, a transfer, or "to order";
    - the technician and the day;
-   - a French reply, ready to edit.
-2. **The Monday board** (`Pièces en attente`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
-3. **The sales box, "Pendant que vous y êtes"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
-4. **Missed calls to call back** (`Appels à rappeler`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made.
-5. **Unpaid invoices** (`Impayés`, `/impayes`). On Monday 1 Dec, **€1.94M** of invoices are past due across 1,008 customers, €715k of it for more than 6 months. Today `compta@` writes one reminder per invoice, by hand (16,864 in two years). The page lists the 40 biggest debtors. For each, Claude drafts **one** email covering all their overdue invoices, at the next step of the ladder Brévane already uses (relance, 2e relance, dernière relance, mise en demeure), to the address that already receives the reminders. It leaves out the **112 invoices (€33,920)** billed as "no contract" while the installed-base file puts the machine under one: those must be corrected, not chased.
-6. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
+   - a reply, ready to edit.
+2. **The Monday board** (`Waiting for parts`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
+3. **The sales box, "While you're there"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
+4. **Missed calls to call back** (`Missed calls`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made.
+5. **Unpaid invoices** (`Unpaid invoices`, `/impayes`). On Monday 1 Dec, **€1.94M** of invoices are past due across 1,008 customers, €715k of it for more than 6 months. Today `compta@` writes one reminder per invoice, by hand (16,864 in two years). The page lists the 40 biggest debtors. For each, Claude drafts **one** email covering all their overdue invoices, at the next step of the ladder Brévane already uses (reminder, second reminder, final reminder, formal notice), to the address that already receives the reminders. It leaves out the **112 invoices (€33,920)** billed as "no contract" while the installed-base file puts the machine under one: those must be corrected, not chased.
+6. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approve**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
 ## Try it on the event dataset
 
 | Try this on the live URL | What you should see |
 |---|---|
-| **The demo email.** In the inbox, click **26/11 20:45 · Paris** *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE … Thomas Nicolas"* | In 5–10 s: **Restaurant d'entreprise Parc Tertiaire**, found by the signature among the 9 customers who share the sender's address. Its Polarys display case. Confort contract: travel and labour included, parts billed. Urgency P1. First spare part: the NTC temperature probe, **in Maxime Dupuis's van**, visit on Friday 27 Nov; then the Polarys controller, at the Gennevilliers warehouse. A French reply. *In the dataset, the real technician changed exactly that probe, on 30 Nov: 3 days later.* |
-| Click **Approuver** on that card, then reload the page | "Enregistré (démo) — rien n'est envoyé". The mark stays after reloading. Nothing is sent. |
+| **The demo email.** In the inbox, click **26/11 20:45 · Paris** *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE … Thomas Nicolas"* | In 5–10 s: **Restaurant d'entreprise Parc Tertiaire**, found by the signature among the 9 customers who share the sender's address. Its Polarys display case. Confort contract: travel and labour included, parts billed. Urgency P1. First spare part: the NTC temperature probe, **in Maxime Dupuis's van**, visit on Friday 27 Nov; then the Polarys controller, at the Gennevilliers warehouse. A reply, ready to edit. *In the dataset, the real technician changed exactly that probe, on 30 Nov: 3 days later.* |
+| Click **Approve** on that card, then reload the page | "Saved (demo) — nothing is sent". The mark stays after reloading. Nothing is sent. |
 | **Same sender, other city.** Click **23/11 20:55 · Lyon** *"flaque devant la table froide"* | Same address as the demo email, but written to `sav-lyon@`: the desk finds the Lyon site (Restaurant d'entreprise Parc Tertiaire Bis 68, Lyon 2e) and the exact cold table of the real job. |
-| **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approuver** stays off until you do. |
-| **Your own email.** Open **Coller un e-mail reçu** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a French message says what to add, with a **Réessayer** button. |
-| Open **Pièces en attente** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
-| Open **Impayés**, click **Rédiger la relance** on the first customer | Maison Dorée Nord 29 owes €67,520 on 7 invoices, 4 reminders already sent: in about 30 s, one formal notice listing the 7 invoices and the total, ready to edit, then **Valider l'envoi**. Nothing is sent. |
-| Open **Appels à rappeler** | 36 numbers that called between 16 and 30 Nov and were never called back. The one new breakdown comes first; a known caller shows the customer and their last job. |
+| **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approve** stays off until you do. |
+| **Your own email.** Open **Paste an email you received** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a message says what to add, with a **Try again** button. |
+| Open **Waiting for parts** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
+| Open **Unpaid invoices**, click **Draft the reminder** on the first customer | Maison Dorée Nord 29 owes €67,520 on 7 invoices, 4 reminders already sent: in about 30 s, one formal notice listing the 7 invoices and the total, ready to edit, then **Approve sending**. Nothing is sent. |
+| Open **Missed calls** | 36 numbers that called between 16 and 30 Nov and were never called back. The one new breakdown comes first; a known caller shows the customer and their last job. |
 
 **Tested on 10 more real emails** (5 Paris, 5 Lyon), each compared with the job the dataset opened from that email ([issue #9](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/9)):
 
@@ -101,7 +101,7 @@ flowchart TB
         E["Breakdown email<br/>clicked or pasted"] --> F["Lookup<br/>customer candidates from the<br/>address, earlier emails, the name"]
         F --> C1["Claude Opus 5.5 · read_email<br/>customer, machine,<br/>fault, urgency, reason"]
         C1 --> L["Lookups<br/>contract terms · top 3 spare parts ·<br/>van, warehouse or order · technician"]
-        L --> C2["Claude Opus 5.5 · draft_reply<br/>French reply"]
+        L --> C2["Claude Opus 5.5 · draft_reply<br/>reply, ready to edit"]
     end
 
     subgraph Board["2b · Monday board, sales box, missed calls: lookups only"]
@@ -113,7 +113,7 @@ flowchart TB
 
     subgraph Voice["2c · Voice agent calls back a missed caller: Claude at each turn"]
         direction LR
-        V1["Caller's file, lookups<br/>machines · contract billing ·<br/>last visit · technician free today"] --> V2["Claude Opus 5.5 · call_agent<br/>speaks French in the browser,<br/>listens through the mic"]
+        V1["Caller's file, lookups<br/>machines · contract billing ·<br/>last visit · technician free today"] --> V2["Claude Opus 5.5 · call_agent<br/>speaks English in the browser,<br/>listens through the mic"]
     end
 
     subgraph People["3 · A person decides, nothing is sent by itself"]
@@ -166,11 +166,11 @@ flowchart TB
 
 ## Architecture
 
-- **Frontend:** Jinja HTML pages with Pico.css and one small script per page, in French. Approvals and hand-offs are kept in the browser (localStorage); there is no database.
+- **Frontend:** Jinja HTML pages with Pico.css and one small script per page, in English (the customers' emails stay in French, as in the data). Approvals and hand-offs are kept in the browser (localStorage); there is no database.
 - **Backend:** one Python FastAPI app. `app.py` has the routes; `triage.py` runs one email step by step; `brain.py` does the lookups.
 - **AI:** Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK, in `ai.py`:
   - `read_email` returns structured JSON (customer, machine, fault, urgency, reason). Medium effort, because picking the right machine among a customer's machines (11 for the demo customer) is where keyword matching fails.
-  - `draft_reply` writes the French reply. Low effort.
+  - `draft_reply` writes the reply. Low effort.
   - Every call is logged, so a wrong answer can be traced in the Vercel logs.
 - **Data:** `scripts/build_brain.py` turns the event dataset (48 MB, Paris + Lyon) into `brain/brain.json` (8 MB, committed) and prints the check figures. The raw dataset stays out of git.
 - **Hosting:** Vercel (Python runtime). `ANTHROPIC_API_KEY` is a Vercel environment variable, never in the repo.
