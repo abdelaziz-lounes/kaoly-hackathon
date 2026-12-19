@@ -40,6 +40,18 @@ def board(request: Request):
     )
 
 
+@app.get("/rappels")
+def callbacks(request: Request):
+    """Callers of 16–30 Nov who never reached anyone, to call back on Monday 1 Dec (built in build_brain.py)."""
+    calls = brain.BRAIN["callbacks"]
+    return templates.TemplateResponse(
+        request, "rappels.html",
+        {"calls": calls, "unanswered": sum(c["tries"] for c in calls),
+         "known": sum(1 for c in calls if c["customer"]),
+         "new_breakdowns": sum(1 for c in calls if c["motif"] == "nouvelle_panne")},
+    )
+
+
 # Leak-check price per visit (issue #12): Paris = Gennevilliers, Lyon = Vénissieux.
 LEAK_CHECK_PRICE = {"Gennevilliers": 145, "Vénissieux": 135}
 
