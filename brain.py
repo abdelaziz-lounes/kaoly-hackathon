@@ -23,6 +23,7 @@ def _slug(text):
 
 NAME_SLUGS = {cid: _slug(c["name"]) for cid, c in BRAIN["customers"].items()}
 EMAIL_INDEX = {k.strip().lower(): v for k, v in BRAIN["email_index"].items()}
+SENDER_HISTORY = BRAIN["sender_history"]  # address -> {customer id: earlier requests from it}
 INBOX_BY_ID = {m["id"]: m for m in BRAIN["inbox"]}
 
 
@@ -51,13 +52,19 @@ def get_email(email_id):
 def find_customers(sender, subject="", body="", agency=None, limit=12):
     """Candidate customer ids for an email, most certain rule first.
 
-    1. The sender address is in the Paris CRM (one address can belong to up to 9 customers).
+    1. We know the address: it is in the Paris CRM (one address can belong to up to 9 customers),
+       or earlier emails from it opened jobs for these customers.
     2. The sender's domain spells the customer name (the Lyon CRM has no email column).
     3. The customer name is written in the subject or the body.
+    The same address can belong to customers in both cities, so an email to the Lyon box looks at Lyon
+    customers first (and Paris for Paris); the other city only when nothing else matches.
     """
     sender = sender.strip().lower()
-    if sender in EMAIL_INDEX:
-        return EMAIL_INDEX[sender][:limit]
+    history = SENDER_HISTORY.get(sender, {})
+    known = [cid for cid in dict.fromkeys(EMAIL_INDEX.get(sender, []) + list(history)) if cid in BRAIN["customers"]]
+    in_box = [cid for cid in known if agency is None or BRAIN["customers"][cid]["agency"] == agency]
+    if in_box:
+        return in_box[:limit]
     pool = [cid for cid, c in BRAIN["customers"].items() if agency is None or c["agency"] == agency]
     domain = _slug(sender.split("@")[-1].rsplit(".", 1)[0]) if "@" in sender else ""
     if len(domain) >= 6:
@@ -68,7 +75,13 @@ def find_customers(sender, subject="", body="", agency=None, limit=12):
         if prefix:
             return prefix[:limit]
     text = _slug(f"{subject} {body}")
-    return [cid for cid in pool if len(NAME_SLUGS[cid]) >= 8 and NAME_SLUGS[cid] in text][:limit]
+    named = [cid for cid in pool if len(NAME_SLUGS[cid]) >= 8 and NAME_SLUGS[cid] in text]
+    return (named or known)[:limit]
+
+
+def past_requests(sender, cid):
+    """How many earlier requests from this address were about this customer (0 if none)."""
+    return SENDER_HISTORY.get(sender.strip().lower(), {}).get(cid, 0)
 
 
 def customer(cid):

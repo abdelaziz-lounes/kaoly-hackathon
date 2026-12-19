@@ -27,7 +27,8 @@ def run(email_id=None, sender="", subject="", body=""):
     if not ids:
         raise NotFound("Aucun client ne correspond à cet expéditeur ni au nom dans le message. "
                        "Ajoutez le nom du restaurant dans le message.")
-    candidates = [{**brain.customer(cid), "machines": [brain.machine_card(x) for x in brain.machines(cid)][:40]}
+    candidates = [{**brain.customer(cid), "past_requests": brain.past_requests(email["from"], cid),
+                   "machines": [brain.machine_card(x) for x in brain.machines(cid)][:40]}
                   for cid in ids]
 
     # 2. Claude reads the email and picks the customer, the machine, the fault and the urgency.

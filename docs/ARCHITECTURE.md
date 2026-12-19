@@ -77,7 +77,12 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 
 ## One email, step by step (`POST /api/triage`)
 
-1. **Find the customer** (`brain.find_customer`). Try the sender's email address first, then the restaurant name in the subject (for example "panne Le Petit Le Royal Sud 23"), then the name Claude reads in step 2.
+1. **Find the customer** (`brain.find_customers`). The candidates come from, in order:
+   - a sender address we know: either it is in the Paris CRM, or earlier emails from it (before 16 Nov) opened jobs for these customers. One address can serve several sites, and even both cities;
+   - the sender's domain spelling the restaurant name, which matters in Lyon because the Lyon CRM has no email column;
+   - the restaurant name in the subject or body (for example "panne Le Petit Le Royal Sud 23").
+
+   An email to `sav-lyon@` looks at Lyon customers first, and an email to `sav@` at Paris customers first. Each candidate carries `past_requests`, the number of earlier requests from this address about it. Claude weighs that as a hint in step 2, weaker than a signature or a name.
 2. **Read the email** (`ai.read_email`). Claude returns structured JSON: `machine_id`, `fault_code`, `urgency` (P1–P3), `customer_name` and `reason`. If the machine is not one of this customer's machines, we drop it and the person picks the machine.
 3. **Suggest parts** (`brain.suggest_parts`). The top 3, each with how many past repairs used it.
 4. **Find the part and the technician** (`brain.where_is`, `brain.pick_technician`). We try these in order:
