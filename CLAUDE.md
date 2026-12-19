@@ -71,7 +71,7 @@ Order, owners and dependencies: pinned issue [#17](https://github.com/abdelaziz-
   - one Python FastAPI app on Vercel, with Jinja HTML pages and Pico.css (no TypeScript, no database);
   - Claude (`claude-opus-5-5`) for the two language steps: reading the email and picking the machine; drafting the French reply;
   - everything else is plain, deterministic lookups.
-- **Where the dataset lives in the repo:** `data/`, git-ignored for now. The organisers' public repo ships `data/`, so committing it is very likely allowed: confirm on WhatsApp. The app ships only the pre-built brain, not the 48 MB of raw files.
+- **Where the dataset lives in the repo:** `data/`, copied unchanged from the organisers' data room (commit `c157182`) and committed with the final repo layout, so anyone can rebuild `brain/brain.json` from it. The live app ships only the pre-built brain, not the 48 MB of raw files (`.vercelignore`).
 - **Run locally and deploy:** see `docs/ARCHITECTURE.md` ("Run locally", "Deploy"). Vercel imports the GitHub repo; every push to `main` goes live.
 - **Deadline:** the official submission closes at **17:30** (`data-room/docs/04`). At 14:55 we moved the feature freeze and the video to **16:00**; we submit before the 17:30 close.
 - **Out of scope today:** collections and cash; Lyon voice capture; quote drafting; van-kit redesign; really sending emails or WhatsApp messages (we draft, a human approves).

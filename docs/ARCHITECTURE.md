@@ -23,7 +23,7 @@ We chose **B**:
 ```mermaid
 flowchart LR
     subgraph Laptop["On our laptop (once)"]
-        D["data/<br/>48 MB, Paris + Lyon<br/>(git-ignored)"] --> BB["scripts/build_brain.py"]
+        D["data/<br/>48 MB, Paris + Lyon<br/>(organisers' dataset)"] --> BB["scripts/build_brain.py"]
         BB --> J["brain/brain.json<br/>~5 MB, committed"]
     end
 
