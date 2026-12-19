@@ -41,7 +41,8 @@ Two screens that do the searching the refused hires would have done. Claude does
    - a French reply, ready to edit.
 2. **The Monday board** (`Pièces en attente`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
 3. **The sales box, "Pendant que vous y êtes"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
-4. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
+4. **Missed calls to call back** (`Appels à rappeler`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made.
+5. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
 ## Try it on the event dataset
 
@@ -53,6 +54,7 @@ Two screens that do the searching the refused hires would have done. Claude does
 | **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approuver** stays off until you do. |
 | **Your own email.** Open **Coller un e-mail reçu** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a French message says what to add, with a **Réessayer** button. |
 | Open **Pièces en attente** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
+| Open **Appels à rappeler** | 36 numbers that called between 16 and 30 Nov and were never called back. The one new breakdown comes first; a known caller shows the customer and their last job. |
 
 **Tested on 10 more real emails** (5 Paris, 5 Lyon), each compared with the job the dataset opened from that email ([issue #9](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/9)):
 
@@ -99,16 +101,17 @@ flowchart TB
         L --> C2["Claude Opus 5.5 · draft_reply<br/>French reply"]
     end
 
-    subgraph Board["2b · Monday board and sales box: lookups only"]
+    subgraph Board["2b · Monday board, sales box, missed calls: lookups only"]
         direction LR
         M1["43 jobs waiting for a part"] --> M2["21 go today<br/>15 own warehouse + 6 colleague's van"]
         M3["190 planned visits"] --> M4["151 offers<br/>19 leak checks · 75 contracts · 57 R404A"]
+        M5["Calls of 16–30 Nov"] --> M6["36 numbers never called back<br/>18 known customers, with their last job"]
     end
 
     subgraph People["3 · A person decides, nothing is sent by itself"]
         direction LR
         H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approuver"| O["Request recorded"]
-        H2{"Dispatcher / salesperson<br/>one click per hand-off or offer"} --> O2["Hand-off or offer recorded"]
+        H2{"Dispatcher / salesperson / desk agent<br/>one click per hand-off, offer or call"} --> O2["Hand-off, offer or call recorded"]
     end
 
     Data --> Live
@@ -135,7 +138,7 @@ flowchart TB
     subgraph Build["3 · Build: Claude Code + the team"]
         direction LR
         B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>2 Claude calls + lookups"]
-        B3["Pages<br/>desk, board, sales box"]
+        B3["Pages<br/>desk, board, sales box, calls to call back"]
     end
 
     subgraph Verify["4 · Verify on real data"]
@@ -170,6 +173,7 @@ The full design, with the reasons for each choice: [`docs/ARCHITECTURE.md`](docs
 - When several sites share one address and nothing else tells them apart, Claude picks the one with the most past requests and says the desk must confirm.
 - Lyon jobs have no fault code in the data, so the fault on a Lyon email is Claude's reading only.
 - The right spare part is in our top 3 suggestions 55% of the time on past repairs (fault + brand + machine type). That is why they are shown as suggestions.
+- A missed call leaves the list once the number gets an answered call or the customer gets a new job. Numbers that are not in the CRM stay unknown (18 of the 36).
 - Demo only: nothing is sent, and approvals live in your browser, so another person does not see them.
 
 ## Run it locally (optional, the live URL is the reference)

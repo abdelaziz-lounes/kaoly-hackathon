@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Appels à rappeler{% endblock %}
+{% set MOTIF = {"nouvelle_panne": "Nouvelle panne", "suivi_intervention": "Suivi d'intervention", "devis": "Devis",
+                "facture": "Facture", "question": "Question", "autre": "Autre demande"} %}
+{% macro day(iso) %}{{ iso[8:10] }}/{{ iso[5:7] }}{% endmacro %}
+{% block content %}
+<p class="eyebrow">05 · Le téléphone</p>
+<hgroup>
+  <h1>Appels à rappeler</h1>
+  <p>Du 16 au 30 novembre : les numéros qui ont appelé le SAV sans jamais avoir quelqu'un au bout, et dont la demande n'est arrivée par aucun autre canal. À rappeler lundi 1<sup>er</sup> décembre au matin.</p>
+</hgroup>
+
+<!-- Impact banner: figures straight from brain.json (scripts/build_brain.py, build_callbacks). -->
+<section class="impact fade-in">
+  <p><span class="big">{{ calls | length }}</span> numéros ont appelé le SAV et personne ne les a rappelés</p>
+  <p class="sub">{{ unanswered }} appels sans réponse · {{ new_breakdowns }} nouvelle{{ "s" if new_breakdowns > 1 }} panne{{ "s" if new_breakdowns > 1 }} signalée{{ "s" if new_breakdowns > 1 }} ·
+    {{ known }} appelants reconnus grâce à leur numéro, avec leur dernière intervention</p>
+</section>
+
+<div class="jobs">
+{% for c in calls %}
+  <article class="job" data-id="{{ c.phone }}">
+    <div class="when">
+      {% if c.motif %}<span class="badge {{ 'P1' if c.motif == 'nouvelle_panne' else '' }}">{{ MOTIF[c.motif] }}</span><br>{% endif %}
+      {{ day(c.last) }} · {{ c.last[11:13] }}h{{ c.last[14:16] }}
+      <span class="muted">· {{ c.agency or c.queue }}</span><br>
+      <span class="muted">{{ c.tries }} appel{{ "s" if c.tries > 1 }}, attente jusqu'à {{ (c.wait_max_s / 60) | round | int }} min</span>
+    </div>
+    <div class="what">
+      {% if c.customer %}
+      <strong title="{{ c.customer }}">{{ c.customer_name }}</strong> <span class="muted">· {{ c.city }}</span><br>
+        {% if c.last_job %}
+        <span class="muted">Dernière intervention, le {{ day(c.last_job.date) }}/{{ c.last_job.date[:4] }} :</span>
+        {{ c.last_job.what }}{% if c.last_job.machine %} <span class="muted">· {{ c.last_job.machine }}</span>{% endif %}
+        {%- if c.last_job.result %} → {{ c.last_job.result }}{% endif %}<br>
+        {% endif %}
+        {% if c.next_visit %}Visite prévue le {{ day(c.next_visit.date) }} avec {{ c.next_visit.tech_name }}{% endif %}
+      {% else %}
+      <strong>Appelant inconnu</strong><br>
+      <span class="muted">Numéro absent du fichier clients : demander le nom de l'établissement.</span>
+      {% endif %}
+    </div>
+    <div class="fix order">
+      <strong>{{ c.phone }}</strong>
+      <button class="called">Marquer comme rappelé</button>
+    </div>
+  </article>
+{% endfor %}
+</div>
+
+<script>
+// One click per call made. Nothing is dialled: called numbers are kept in localStorage ("Rappelé (démo)").
+const CALLED_KEY = "callbacks-done";
+const loadCalled = () => { try { return JSON.parse(localStorage.getItem(CALLED_KEY)) || []; } catch { return []; } };
+function showCalled() {
+  const ids = loadCalled();
+  document.querySelectorAll("article.job").forEach(row => {
+    if (!ids.includes(row.dataset.id)) return;
+    const button = row.querySelector("button.called");
+    button.textContent = "Rappelé (démo)";
+    button.classList.add("ok");
+    button.disabled = true;
+  });
+}
+document.querySelectorAll("button.called").forEach(button => {
+  button.onclick = () => {
+    try { localStorage.setItem(CALLED_KEY, JSON.stringify([...new Set([...loadCalled(), button.closest("article").dataset.id])])); } catch {}
+    showCalled();
+  };
+});
+showCalled();
+</script>
+{% endblock %}

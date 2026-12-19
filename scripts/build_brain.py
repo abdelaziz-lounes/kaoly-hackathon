@@ -312,6 +312,108 @@ def build_sender_history(idf_rows, lyon_rows):
     return {sender: dict(c.most_common()) for sender, c in history.items()}
 
 
+CALL_QUEUES = {"SAV IDF", "SAV Lyon", "Standard"}  # the desk's lines; billing and sales call back their own
+QUEUE_AGENCY = {"SAV IDF": "Gennevilliers", "SAV Lyon": "Vénissieux"}
+# Most useful caller's choice first: a new breakdown beats a follow-up, which beats a plain question.
+MOTIF_RANK = ["nouvelle_panne", "suivi_intervention", "devis", "facture", "question", "autre", ""]
+JOB_TYPES = {
+    "depannage": "Dépannage", "DEP": "Dépannage", "revisite": "Deuxième visite", "RETOUR": "Deuxième visite",
+    "controle_etancheite": "Contrôle d'étanchéité", "CTRL FLUIDE": "Contrôle d'étanchéité",
+    "preventive": "Entretien", "PREV": "Entretien", "installation": "Installation", "INSTAL": "Installation",
+    "visite_devis": "Visite pour devis", "VISITE": "Visite pour devis",
+}
+JOB_RESULTS = {"resolu": "résolu", "piece_a_commander": "pièce à commander", "non_resolu": "non résolu",
+               "devis_a_faire": "devis à faire", "client_absent": "client absent", "annulee": "annulée"}
+
+
+def digits(phone):
+    return "".join(ch for ch in phone if ch.isdigit())
+
+
+def last_jobs(idf_rows, lyon_rows, machine_by_id):
+    """Each customer's latest job: when, what, on which machine, how it ended (Paris and Lyon in one shape)."""
+    def label(machine_id):
+        machine = machine_by_id.get(machine_id, {})
+        return f'{machine.get("type", "")} {machine.get("brand", "")}'.strip()
+
+    last = {}
+    for r in idf_rows:
+        last[r["client_ref"]] = max(last.get(r["client_ref"], {"date": ""}), {
+            "date": r["date_demande"],
+            "what": JOB_TYPES.get(r["type"], r["type"]) + (f' · {FAULT_LABELS[r["code_panne"]]}' if r["code_panne"] in FAULT_LABELS else ""),
+            "machine": label(r["equipement_id"]),
+            "result": JOB_RESULTS.get(r["resultat"] or r["statut"], ""),
+        }, key=lambda j: j["date"])
+    for r in lyon_rows:
+        d, hm = r["Date demande"].split()
+        day, month, year = d.split("/")
+        said = r["Panne signalée"].strip() if r["Type"] == "DEP" else ""
+        state = (r["Résultat"] or r["Etat"]).lower().replace(" ", "_")
+        last[r["Code client"]] = max(last.get(r["Code client"], {"date": ""}), {
+            "date": f"{year}-{month}-{day} {hm}",
+            "what": JOB_TYPES.get(r["Type"], r["Type"]) + (f" · {said[:1].upper()}{said[1:]}" if said else ""),
+            # Lyon's free-text "Matériel" is sometimes a machine id: show its name instead.
+            "machine": label(r["Matériel"]) if r["Matériel"].startswith("EQ-") else r["Matériel"],
+            "result": JOB_RESULTS.get(state, ""),
+        }, key=lambda j: j["date"])
+    return last
+
+
+def build_callbacks(customers, idf_rows, lyon_rows, machine_by_id, board):
+    """Callers of 16–30 Nov who never reached anyone: every call from the number since its last answered call
+    went unanswered. One line per number, for the desk to call back on Monday 1 Dec.
+
+    The caller is a customer when the phone system matched them (client_ref) or when the number is one
+    customer's phone in the CRM. The caller's menu choice (motif) is kept even when nobody answered.
+    """
+    calls = load_csv("telephonie/appels_aircall.csv")
+    last_answered = {}
+    for r in calls:
+        if r["decroche"] == "oui":
+            last_answered[r["numero_appelant"]] = max(last_answered.get(r["numero_appelant"], ""), r["date_heure"])
+    missed = defaultdict(list)
+    for r in calls:
+        if (r["date_heure"] >= INBOX_FROM and r["file"] in CALL_QUEUES and r["decroche"] == "non"
+                and r["date_heure"] > last_answered.get(r["numero_appelant"], "")):
+            missed[r["numero_appelant"]].append(r)
+    by_phone = defaultdict(list)
+    for cid, c in customers.items():
+        if c["phone"]:
+            by_phone[digits(c["phone"])].append(cid)
+    jobs = last_jobs(idf_rows, lyon_rows, machine_by_id)
+    next_visit = {}
+    for j in sorted(board, key=lambda j: (j["date"], j["slot"])):
+        next_visit.setdefault(j["customer"], {"date": j["date"], "slot": j["slot"], "tech_name": j["tech_name"]})
+
+    callbacks = []
+    for number, rows in missed.items():
+        rows.sort(key=lambda r: r["date_heure"])
+        phone_match = by_phone.get(digits(number), [])
+        cid = next((r["client_ref"] for r in rows if r["client_ref"] in customers), None) \
+            or (phone_match[0] if len(phone_match) == 1 else None)
+        c = customers.get(cid, {})
+        if cid in jobs and jobs[cid]["date"] >= rows[0]["date_heure"][:16]:
+            continue  # a job was opened since the first missed call: the request got through another way
+        callbacks.append({
+            "phone": number,
+            "queue": rows[-1]["file"],
+            "tries": len(rows),
+            "last": rows[-1]["date_heure"],
+            "wait_max_s": max(int(r["attente_s"] or 0) for r in rows),
+            "motif": min((r["motif"] for r in rows), key=MOTIF_RANK.index),
+            "customer": cid or "",
+            "customer_name": c.get("name", ""),
+            "city": c.get("city", ""),
+            "agency": c.get("agency") or QUEUE_AGENCY.get(rows[-1]["file"], ""),
+            "last_job": jobs.get(cid),
+            "next_visit": next_visit.get(cid),
+        })
+    # New breakdowns first, then the callers who tried most, then the most recent.
+    callbacks.sort(key=lambda c: c["last"], reverse=True)
+    callbacks.sort(key=lambda c: (MOTIF_RANK.index(c["motif"]), -c["tries"]))
+    return callbacks
+
+
 def main():
     idf_rows = load_csv("interventions/interventions_idf.csv")
     lyon_rows = load_csv("interventions/interventions_lyon.csv")
@@ -324,6 +426,7 @@ def main():
     technicians = build_technicians()
     parts, warehouses, vans = build_stock()
     roster = build_roster()
+    board = build_board(machine_by_id, parts, warehouses, vans, technicians, roster, contracts, customers)
 
     brain = {
         "customers": customers,
@@ -338,8 +441,9 @@ def main():
         "warehouses": warehouses,
         "vans": vans,
         "roster": roster,
-        "board": build_board(machine_by_id, parts, warehouses, vans, technicians, roster, contracts, customers),
+        "board": board,
         "inbox": build_inbox(),
+        "callbacks": build_callbacks(customers, idf_rows, lyon_rows, machine_by_id, board),
     }
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps(brain, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -369,6 +473,10 @@ def print_checks(brain):
           f"REGUL-POL-100 in warehouses: {brain['warehouses'].get('REGUL-POL-100')} (expect 3 in Gennevilliers)")
     print(f"inbox {len(brain['inbox'])} emails, demo email M015198 present: "
           f"{any(e['id'] == 'M015198' for e in brain['inbox'])}")
+    calls = brain["callbacks"]
+    print(f"callbacks {len(calls)} numbers, {sum(c['tries'] for c in calls)} unanswered calls, "
+          f"{sum(1 for c in calls if c['customer'])} known customers, "
+          f"{sum(1 for c in calls if c['motif'] == 'nouvelle_panne')} new breakdowns")
     print(f"brain size {OUT.stat().st_size / 1e6:.1f} MB (expect < 10)")
 
 
