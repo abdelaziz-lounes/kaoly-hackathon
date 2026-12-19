@@ -1,6 +1,6 @@
 # [Product name] — [one line: what it does, for whom]
 
-**▶ Live demo: [https://your-app.vercel.app](https://your-app.vercel.app)**
+**▶ Live demo: [https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)**
 **🎥 Demo video: [link](https://...)** · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: [Name 1], [Name 2]
 
 > At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With [Product name], the email is read and answered in seconds, the technician who already carries the part is sent, and a person only approves.
