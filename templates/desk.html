@@ -69,6 +69,8 @@ function showInboxMarks() {
 // Escape every value that comes from data or from Claude before it goes into HTML.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+// " · 15,39 € HT", or nothing when the catalogue has no price for that part.
+const euros = n => typeof n === "number" ? ` · ${n.toLocaleString("fr-FR", {style: "currency", currency: "EUR"})} HT` : "";
 
 function whereText(w) {
   if (!w) return "";
@@ -105,7 +107,7 @@ function renderCard(d) {
     `<option value="${esc(m.id)}" ${m.id === d.machine_id ? "selected" : ""}>${esc(m.type)} ${esc(m.brand)} ${esc(m.model)} · ${esc(m.place)}</option>`).join("");
   const parts = d.parts.map(p => `
     <li><strong>${esc(p.label)}</strong> <span class="code">${esc(p.ref)}</span><br>
-      <span class="muted">utilisée dans ${p.uses} réparations · </span>${whereText(p.where)}</li>`).join("");
+      <span class="muted">utilisée dans ${p.uses} réparation${p.uses > 1 ? "s" : ""}${euros(p.price)} · </span>${whereText(p.where)}</li>`).join("");
   const tech = d.technician
     ? `${esc(d.technician.name)} <span class="muted">(${esc(d.technician.agency)})</span>, ${day(d.technician.day)}`
     : "Aucun technicien n'a la pièce : à planifier après réception";

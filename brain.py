@@ -118,7 +118,10 @@ def suggest_parts(fault_code, brand=None, mtype=None, n=3):
                 picked[ref] = uses
         if len(picked) >= n:
             break
-    return [{"ref": ref, "label": BRAIN["parts"].get(ref, {}).get("label", ref).strip(), "uses": uses}
+    # The catalogue gives several refs the same label (5 refs are all "Sonde de température NTC"),
+    # so the price goes with each part: it is what tells them apart on the card.
+    return [{"ref": ref, "label": BRAIN["parts"].get(ref, {}).get("label", ref).strip(), "uses": uses,
+             "price": BRAIN["parts"].get(ref, {}).get("price")}
             for ref, uses in picked.items()]
 
 
