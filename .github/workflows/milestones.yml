@@ -1,0 +1,30 @@
+name: Milestone status
+
+# Keeps the milestones and the status block of the pinned plan (#17) up to date by itself.
+# Edits made with the workflow's own token don't start the workflow again, so there is no loop.
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, milestoned, demilestoned]
+  pull_request:
+    types: [opened, edited, closed, reopened]
+  schedule:
+    - cron: "*/10 11-16 19 12 *"  # every 10 min, 12:00–17:59 Paris time on 19 Dec, so "late" shows up on time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: milestone-status
+  cancel-in-progress: true  # each run reads everything again, so only the newest one matters
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/milestones.py
+        env:
+          GH_TOKEN: ${{ github.token }}
