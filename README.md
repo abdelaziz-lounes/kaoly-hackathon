@@ -1,14 +1,24 @@
-# Bureau SAV — a breakdown email in, the right technician with the right spare part out
+# Bureau SAV — Brévane 2.0
 
-**▶ Live demo: [https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)**
-**🎥 Demo video:** _link added with issue #14_ · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: Abdelaziz Lounes, Anass Amzil
-**🤖 How the AI agents work:** [AGENTS.md](AGENTS.md): the 5 Claude agents, the data each one sees, the guardrails, the measured results · [agent orchestration chart](docs/agents-orchestration.png)
+> **One-line pitch:** a breakdown email in, the right technician with the right spare part out. Claude reads the email in seconds, Brévane's own data says which spare part and which technician already carries it, and a person only approves.
 
-> At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With Bureau SAV, Claude reads the email in seconds, Brévane's own data says which spare part and which technician already carries it, and a person only approves.
+| Field | Details |
+|---|---|
+| **Team Name** | `1visit` |
+| **Builders (2)** | Abdelaziz Lounes · [GitHub](https://github.com/abdelaziz-lounes) — Anass Amzil · [GitHub](https://github.com/AnassamzilUE) |
+| **Live Frontend / App URL (1-Click Testable)** | **[https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)** |
+| **Demo Link** | Video being recorded: its link goes here ([issue #14](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/14)). Meanwhile, the [60-second test](#3-live-proof--how-to-test-in-60-seconds) runs on the live app. |
+| **AI Agent Orchestration Chart** | **Embedded in [section 5](#5-ai-workflow-visual-flowchart)** · as images: [how the 5 Claude agents work](docs/agents-orchestration.png) · [how we built it with AI](docs/ai-workflow.png) |
+
+> **Judge 1-Click Access:** no login required. Open the live URL and every page works at once.
+
+**Where to look:** [AGENTS.md](AGENTS.md) explains the 5 Claude agents: the data each one sees, the guardrails, the measured results. The [repository map](#repository-map) says what every file does. The raw dataset is in [`data/`](data/), unchanged from the organisers' data room, and `python scripts/build_brain.py` rebuilds the app's `brain/brain.json` from it in about 2 seconds, identical to the committed file.
 
 ---
 
-## The problem
+## 1. The Problem & Who This Is Built For
+
+**Target human user:** the after-sales desk agent who reads `sav@` (Paris) and `sav-lyon@` (Lyon), and the dispatcher who sends the technicians. A salesperson approves the sales offers, and the collections officer the payment reminders.
 
 Brévane (150 people, Paris + Lyon) is under court safeguard. It may not hire, and the court refused the two hires it asked for: one after-sales desk agent, one sales assistant (`documents/cr_codir_2026-11-19.md`). Its CEO: *"If AI can do the work of the two people I'm not allowed to recruit for the call center, I'll sign tomorrow."* (`entretiens/01_presidente.md`)
 
@@ -19,7 +29,9 @@ What happens today when a restaurant's fridge breaks down (`documents/procedure_
 3. **The dispatcher picks a technician "by eye"** (who is closest, who knows the brand); *"there is no written rule"*.
 4. **The technician arrives.** If the spare part is not in the van, it has to be ordered and the technician comes back days later.
 
-The evidence:
+### What we discovered in Brévane's data
+
+Every file named here is in [`data/`](data/).
 
 - **32.1% of calls lost on Monday 8–10h** (14.8% overall). **4,739 missed calls** were never followed by an answered call from the same number within 24 hours (`telephonie/appels_aircall.csv`).
 - **15,201 answered calls** were customers asking when the technician is coming (`telephonie/appels_aircall.csv`).
@@ -29,11 +41,17 @@ The evidence:
 - **This week (1–5 Dec): 43 jobs are stuck "waiting for a part"**, yet for **21** of them the part is already in their own warehouse or in the van of a colleague from the same agency who works that day (`interventions/interventions_planifiees.csv`, `stock/stock_magasins.csv`, `stock/stock_vehicules.csv`).
 - **Sales nobody makes:** 3,321 out-of-contract machines are due a legally required leak check. That is about €476k never offered; *"We never offer it to them"*, says the QHSE manager (`parc/parc_equipements.csv`, `documents/memo_fluides_frigorigenes_2026.md`, `entretiens/14_responsable_qhse.md`).
 
-## What we built
+### Why current tools fail them
 
-Two screens that do the searching the refused hires would have done. Claude does the two language steps; everything else is a lookup in Brévane's own data that you can check by hand.
+The information exists, but it is spread over the Paris CRM (Sellsy), the Lyon one (EBP), the installed-base file, the warehouse and van stock files and the visit history, and nobody may be hired to search it. A dashboard adds one more screen to read; a chatbot waits for questions nobody has time to ask. Bureau SAV does the searching on each incoming email and hands the person a decision to check and approve.
 
-1. **The AI desk** (`Demandes clients`, `/`). Click one of the 158 real emails sent to `sav@` (Paris) and `sav-lyon@` (Lyon) in the last two weeks of November, or paste your own. In 5–10 seconds you get one card:
+---
+
+## 2. What We Built — Brévane 2.0 in Action
+
+Five screens that do the searching the refused hires would have done. Claude does the language steps; everything else is a lookup in Brévane's own data that you can check by hand.
+
+1. **The AI desk** (`Customer requests`, `/`). Click one of the 158 real emails sent to `sav@` (Paris) and `sav-lyon@` (Lyon) in the last two weeks of November, or paste your own. In 5–10 seconds you get one card:
    - the customer, even when 9 customers share the sender's address;
    - the machine, and what its contract pays for;
    - the urgency;
@@ -42,11 +60,21 @@ Two screens that do the searching the refused hires would have done. Claude does
    - a reply, ready to edit.
 2. **The Monday board** (`Waiting for parts`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
 3. **The sales box, "While you're there"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
-4. **Missed calls to call back** (`Missed calls`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made.
+4. **Missed calls to call back** (`Missed calls`, `/rappels`). From 16 to 30 Nov, **36 numbers** called the after-sales lines and never reached anyone: every call since their last answered one went unanswered, and no job was opened for them another way. 18 are known customers, found by the phone system or by their number in the CRM; each comes with their last job, so the agent knows what it is about before calling. One button per call made. The `Voice agent` page (`/agent`) can call a missed caller back, out loud in the browser.
 5. **Unpaid invoices** (`Unpaid invoices`, `/impayes`). On Monday 1 Dec, **€1.94M** of invoices are past due across 1,008 customers, €715k of it for more than 6 months. Today `compta@` writes one reminder per invoice, by hand (16,864 in two years). The page lists the 40 biggest debtors. For each, Claude drafts **one** email covering all their overdue invoices, at the next step of the ladder Brévane already uses (reminder, second reminder, final reminder, formal notice), to the address that already receives the reminders. It leaves out the **112 invoices (€33,920)** billed as "no contract" while the installed-base file puts the machine under one: those must be corrected, not chased.
 6. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approve**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
-## Try it on the event dataset
+---
+
+## 3. Live Proof & How to Test in 60 Seconds
+
+Open **[the live app](https://kaoly-hackathon-tan.vercel.app)** and try this 3-step flow:
+
+1. **Click** the email **26/11 20:45 · Paris** in the inbox: *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE … Thomas Nicolas"*.
+2. **Observe** (5–10 s, a live Claude call): the customer, found by the signature among the 9 customers who share the sender's address; their Polarys display case; what the contract pays for; the NTC temperature probe, in Maxime Dupuis's van; a reply, ready to edit.
+3. **Verify** in the dataset: the job Brévane opened from that email, `INT-IDF-2026-18227` in [`data/interventions/interventions_idf.csv`](data/interventions/interventions_idf.csv), is for that customer and that display case, and the technician changed exactly that probe (`SONDE-UNI-100`) on 30 Nov, 3 days later.
+
+More to try:
 
 | Try this on the live URL | What you should see |
 |---|---|
@@ -67,11 +95,15 @@ Two screens that do the searching the refused hires would have done. Claude does
 | Machine | 6 exactly the real job's machine · 1 defensible (the cold room whose unit is on the roof; the job says the unit) · 3 Lyon emails where the customer has 2 to 6 machines of that type, so the card asks the person |
 | Time | 5 to 10 s per email |
 
-## Business impact
+---
+
+## 4. Business Value & Bigger Vision
+
+### Immediate impact for Brévane 2.0
 
 | | Before (measured in the dataset) | After |
 |---|---|---|
-| One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | Claude fills the card in 5–10 s (measured live on 11 emails). The agent checks it and clicks **Approuver**. |
+| One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | Claude fills the card in 5–10 s (measured live on 11 emails). The agent checks it and clicks **Approve**. |
 | Jobs blocked on a spare part this week | 43 waiting for a delivery | 21 unblocked today from stock Brévane already owns |
 | Second trips caused by a missing part | About 4,000 a year (72% of about 5,600) | Estimate: a third fewer frees about 1,340 visits a year, **about €290k/yr of billable capacity** at the €219 average breakdown invoice, with no hiring |
 | Overdue invoices | €1.94M past due on 1 Dec (1,008 customers, €715k over 6 months). 16,864 reminders written by hand, one invoice at a time: 3 h a day for the one collections officer (interview `11`) | One reminder per customer for all their invoices, at the right step, drafted by Claude in about 30 s. 112 invoices (€33,920) flagged to correct before anyone chases them |
@@ -79,7 +111,21 @@ Two screens that do the searching the refused hires would have done. Claude does
 
 **Deployable on Monday:** it reads only exports Brévane already has (customers from Sellsy and EBP, the installed-base file, warehouse and van stock, visit history) plus the shared inbox. No new hardware, nothing above the €10k approval line, nobody to hire. It only drafts: a person approves every reply and every hand-off.
 
-## AI workflow
+### Beyond Brévane
+
+Bureau SAV follows Kaoly's own three-layer loop:
+
+1. **Audit:** [`DATA_MAP.md`](DATA_MAP.md) measures the problems in the exports and the 15 interviews.
+2. **Living company brain:** `scripts/build_brain.py` joins Paris and Lyon (customers, machines, contracts, stock, visits) into one `brain.json`.
+3. **Agents:** 5 Claude calls do the language work, and a person approves each action.
+
+Many service SMBs (refrigeration, heating, kitchens, lifts) run after-sales the same way: a shared inbox, a CRM, a list of installed machines, stock files. To bring the desk to another company, map its columns in `scripts/build_brain.py`; the pages, the Claude calls and the approval step stay the same.
+
+---
+
+## 5. AI Workflow Visual Flowchart
+
+Two charts: how the product uses AI at run time, and how we built it with AI. Both are also images: [docs/agents-orchestration.png](docs/agents-orchestration.png) (the 5 Claude agents) and [docs/ai-workflow.png](docs/ai-workflow.png) (how we built it).
 
 ### 1 · How the product uses AI
 
@@ -156,8 +202,8 @@ flowchart TB
 
     subgraph Build["3 · Build: Claude Code + the team"]
         direction LR
-        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>3 Claude calls + lookups"]
-        B3["Pages<br/>desk, board, sales box, calls to call back,<br/>voice agent"]
+        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>5 Claude calls + lookups"]
+        B3["Pages<br/>desk, board, sales box, calls to call back,<br/>voice agent, unpaid invoices"]
     end
 
     subgraph Verify["4 · Verify on real data"]
@@ -173,7 +219,15 @@ flowchart TB
     Understand --> Decide --> Build --> Verify --> Ship
 ```
 
-## Architecture
+**Key AI workflow choices:**
+
+- **Models and roles:** in the product, Claude Opus 5.5 (`claude-opus-5-5`) does only the 5 language steps: read an email, draft a reply, talk with a caller, sum up the call, draft a payment reminder. Medium effort for `read_email`, where picking the right machine among a customer's machines needs reasoning; low effort for the rest. Every figure on screen comes from a plain lookup in `brain.json`, so a person can check it by hand. To build it, Claude Code (Opus 5.5) read the exports and interviews with the organisers' 4 agent skills (in [`.agents/skills/`](.agents/skills/)), then wrote the code with us.
+- **Orchestration:** the two of us split the work by file, so we never edited the same lines (data, brain, Claude calls and API on one side; pages, board and sales box on the other). 10 GitHub issues with "blocked by" links set the order, and a GitHub Action kept the milestones up to date. Several Claude Code sessions worked in parallel, each on its own branch and pull request.
+- **Verification loop:** `scripts/build_brain.py` prints check figures (43 · 21 · 19 / 75 / 57) that must match [`DATA_MAP.md`](DATA_MAP.md). 11 real inbox emails went through the live app and were compared with the job the dataset opened from each one (right customer: 9 of 11, then 11 of 11 after fixes). Every pull request waited for the Vercel preview check before merging, and the organisers' `scripts/check_submission.py` passes on the live URL.
+
+---
+
+## 6. Architecture, External APIs & Credits
 
 - **Frontend:** Jinja HTML pages with Pico.css and one small script per page, in English (the customers' emails stay in French, as in the data). Approvals and hand-offs are kept in the browser (localStorage); there is no database.
 - **Backend:** one Python FastAPI app. `app.py` has the routes; `triage.py` runs one email step by step; `brain.py` does the lookups.
@@ -183,10 +237,39 @@ flowchart TB
   - `call_agent` talks with a missed caller, one spoken turn at a time, from the caller's file only; `summarize_call` turns the finished call into a request (structured JSON). Low effort.
   - `draft_reminder` writes one payment reminder for all of a customer's overdue invoices. Low effort.
   - Every call is logged, so a wrong answer can be traced in the Vercel logs. How each call is grounded and checked: [`AGENTS.md`](AGENTS.md).
-- **Data:** `scripts/build_brain.py` turns the event dataset (48 MB, Paris + Lyon) into `brain/brain.json` (8 MB, committed) and prints the check figures. The raw dataset stays out of git.
+- **Data:** `scripts/build_brain.py` turns the event dataset in `data/` (48 MB, Paris + Lyon, unchanged from the organisers' data room) into `brain/brain.json` (8 MB, committed) and prints the check figures. Only the app, its templates and the brain go live (`.vercelignore`).
 - **Hosting:** Vercel (Python runtime). `ANTHROPIC_API_KEY` is a Vercel environment variable, never in the repo.
+- **External APIs:** the Anthropic API (Claude). The voice agent uses the browser's own speech recognition and speech synthesis (Web Speech API); no other service.
+- **Sponsor tools:** none.
+- **Open-source credits:** [FastAPI](https://fastapi.tiangolo.com), [Jinja](https://jinja.palletsprojects.com), [Uvicorn](https://www.uvicorn.org), the [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python), [Pico.css](https://picocss.com) (served by jsDelivr).
+- **From the organisers' data room** ([abhinxx/kaoly-hackathon-2026](https://github.com/abhinxx/kaoly-hackathon-2026), commit `c157182`), copied unchanged: the dataset `data/`, the 4 agent skills `.agents/skills/`, the loader `examples/load_data.py` (our `scripts/load.py` reuses its helpers) and the self-check `scripts/check_submission.py`.
 
 The full design, with the reasons for each choice: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+---
+
+## Repository map
+
+| Path | What is inside |
+|---|---|
+| [`app.py`](app.py) | The FastAPI app: the pages and the `/api/` routes |
+| [`triage.py`](triage.py) | One email, step by step: customer candidates → Claude reads it → lookups → Claude drafts the reply |
+| [`ai.py`](ai.py) | The 5 Claude calls, with their output schemas |
+| [`brain.py`](brain.py) | The lookups in `brain/brain.json`: customers, machines, contracts, spare parts, stock, roster |
+| [`templates/`](templates/) | The pages: desk (`desk.html`), Monday board and sales box (`board.html`), missed calls (`rappels.html`), voice agent (`agent.html`), unpaid invoices (`impayes.html`) |
+| [`brain/brain.json`](brain/brain.json) | The company brain (8 MB), built from `data/` |
+| [`scripts/`](scripts/) | `build_brain.py` builds the brain and prints the check figures · `load.py` reads the CSV and JSONL files · `check_submission.py` is the organisers' self-check |
+| [`data/`](data/README.md) | The event dataset, unchanged from the organisers: 20 raw French CSV and JSONL exports, [`SCHEMA.json`](data/SCHEMA.json), the memos and the 15 interviews (English copies in `data/context-en/`) |
+| [`.agents/skills/`](.agents/skills/) | The organisers' 4 agent skills we built with |
+| [`examples/load_data.py`](examples/load_data.py) | The organisers' data loader |
+| [`AGENTS.md`](AGENTS.md) | How the 5 Claude agents work: the data each one sees, guardrails, measured results, failure cases |
+| [`DATA_MAP.md`](DATA_MAP.md) | Our data research: the problems measured in the files, the figures, the demo script |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The design and the reasons for each choice |
+| [`docs/*.png`](docs/) | The two charts as images |
+| [`docs/prep/`](docs/prep/) | Our planning notes from the morning: kickoff playbook, checklist, pitch plan |
+| [`CLAUDE.md`](CLAUDE.md) | The team's working rules and the decisions taken during the day |
+| [`.github/`](.github/) | The GitHub Action that kept the milestones up to date |
+| `vercel.json`, `.vercelignore`, `requirements.txt`, `.env.example` | Deploy settings: what goes live and which key it needs |
 
 ## Known limits
 
@@ -205,12 +288,14 @@ git clone https://github.com/abdelaziz-lounes/kaoly-hackathon
 cd kaoly-hackathon
 cp .env.example .env               # then add your ANTHROPIC_API_KEY
 pip install -r requirements.txt
-uvicorn app:app --reload           # brain/brain.json is committed, no dataset needed
+uvicorn app:app --reload
 ```
 
-To rebuild the brain, put the event dataset in `data/` and run `python scripts/build_brain.py`.
+To check the brain against the raw data: `python scripts/build_brain.py` rebuilds `brain/brain.json` from `data/` in about 2 seconds and prints the check figures (43 jobs waiting for a part, 21 fixable today, 151 offers…). The file comes out identical to the committed one.
 
 ## Team
 
-- **Abdelaziz Lounes**: data research, the company brain, the two Claude calls and the API, deploy · [GitHub](https://github.com/abdelaziz-lounes)
+Team **1visit**:
+
+- **Abdelaziz Lounes**: data research, the company brain, the Claude calls and the API, deploy · [GitHub](https://github.com/abdelaziz-lounes)
 - **Anass Amzil**: the desk page, the Monday board, the sales box, the demo video · [GitHub](https://github.com/AnassamzilUE)
