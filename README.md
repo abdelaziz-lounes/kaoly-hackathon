@@ -7,7 +7,7 @@
 | **Team Name** | `1visit` |
 | **Builders (2)** | Abdelaziz Lounes · [GitHub](https://github.com/abdelaziz-lounes) — Anass Amzil · [GitHub](https://github.com/AnassamzilUE) |
 | **Live Frontend / App URL (1-Click Testable)** | **[https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)** |
-| **Demo Link** | **[▶ Demo video, 1:53, with voiceover](https://kaoly-hackathon-tan.vercel.app/demo.mp4)**: a narrated technical walkthrough of every feature (desk, board, sales box, callbacks, voice agent, unpaid invoices), recorded on the live URL. Then try the [60-second test](#3-live-proof--how-to-test-in-60-seconds) on the live app yourself. |
+| **Demo Link** | **[▶ Demo video, 1:57, with voiceover](https://kaoly-hackathon-tan.vercel.app/demo.mp4)**: a narrated technical walkthrough of every feature, the voice agent speaking out loud (desk, board, sales box, callbacks, voice agent, unpaid invoices), recorded on the live URL. Then try the [60-second test](#3-live-proof--how-to-test-in-60-seconds) on the live app yourself. |
 | **AI Agent Orchestration Chart** | **Embedded in [section 5](#5-ai-workflow-visual-flowchart)** · as images: [how the 5 Claude agents work](docs/agents-orchestration.png) · [how we built it with AI](docs/ai-workflow.png) |
 
 > **Judge 1-Click Access:** no login required. Open the live URL and every page works at once.
