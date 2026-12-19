@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 
 import ai
 import brain
@@ -24,9 +24,9 @@ def desk(request: Request):
 # ---------- API (owner A): the page calls these with fetch() ----------
 
 class TriageIn(BaseModel):
-    """An inbox email id, or a pasted email."""
+    """An inbox email id, or a pasted email. The desk page's paste form names the sender field "from"."""
     email_id: str | None = None
-    sender: str = ""
+    sender: str = Field("", validation_alias=AliasChoices("sender", "from"))
     subject: str = ""
     body: str = ""
 
@@ -44,16 +44,26 @@ def api_triage(payload: TriageIn):
 
 
 class ApproveIn(BaseModel):
-    email_id: str | None = None
-    customer_id: str | None = None
+    """The card /api/triage returned, with the machine and the reply the person chose.
+    The other card fields (contract, billing, ...) are ignored."""
+    email: dict | None = None
+    customer: dict | None = None
+    technician: dict | None = None
     machine_id: str | None = None
-    technician_id: str | None = None
-    parts: list[str] = []
+    parts: list[dict] = []
     reply: str = ""
 
 
 @app.post("/api/approve")
-def api_approve(payload: ApproveIn):
+def api_approve(card: ApproveIn):
     """Human in the loop: the person approved the request. Demo: we log it; nothing is sent."""
-    print(json.dumps({"approved": payload.model_dump()}, ensure_ascii=False), flush=True)
+    approved = {
+        "email_id": (card.email or {}).get("id"),
+        "customer_id": (card.customer or {}).get("id"),
+        "machine_id": card.machine_id,
+        "technician_id": (card.technician or {}).get("id"),
+        "parts": [p.get("ref") for p in card.parts],
+        "reply": card.reply,
+    }
+    print(json.dumps({"approved": approved}, ensure_ascii=False), flush=True)
     return {"status": "enregistré (démo)", "sent": False}
