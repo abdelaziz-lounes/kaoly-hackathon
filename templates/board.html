@@ -37,7 +37,7 @@
 <div class="jobs">
 {% for j in jobs %}
   {% set fix = j.fix_today %}
-  <article class="job" data-id="{{ j.id }}" data-kind="{{ fix.kind }}">
+  <article class="job" data-id="{{ j.id }}" data-kind="{{ fix.kind }}" style="view-transition-name: {{ j.id }}">
     <div class="when">
       <span class="badge {{ j.priority }}">{{ j.priority }}</span>
       {{ j.date[8:10] }}/{{ j.date[5:7] }} · {{ j.slot.replace(":00", "h").replace("-", "–") }}
@@ -67,7 +67,7 @@
   "r404a": "Fluide R404A (en voie d'interdiction) : devis de remplacement",
 } %}
 <section id="ventes">
-  <p class="eyebrow">04 · Ventes</p>
+  <p class="eyebrow reveal">04 · Ventes</p>
   <h2>Pendant que vous y êtes</h2>
   <p class="muted">{{ offer_counts.values() | sum }} offres repérées sur {{ offer_jobs }} des {{ total_jobs }} visites prévues cette semaine. Un commercial valide chaque proposition ; rien n'est envoyé.</p>
   {% for kind, label in OFFER.items() %}
@@ -103,6 +103,7 @@ function showValidated() {
     if (!ids.includes(job.dataset.id)) return;
     const button = job.querySelector("button.validate");
     button.textContent = "Enregistré (démo)";
+    button.classList.add("ok");
     button.disabled = true;
   });
 }
@@ -120,9 +121,12 @@ document.querySelectorAll("button.chip").forEach(chip => {
       c.setAttribute("aria-pressed", c === chip);
       c.classList.toggle("outline", c !== chip);
     });
-    document.querySelectorAll("article.job").forEach(job => {
+    const filter = () => document.querySelectorAll("article.job").forEach(job => {
       job.hidden = chip.dataset.kind !== "all" && job.dataset.kind !== chip.dataset.kind;
     });
+    // Cards glide to their new place when the browser supports View Transitions; otherwise they just switch.
+    document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? document.startViewTransition(filter) : filter();
   };
 });
 showValidated();
@@ -136,6 +140,7 @@ function showProposed() {
     if (!ids.includes(li.dataset.id)) return;
     const button = li.querySelector("button.propose");
     button.textContent = "Enregistré (démo)";
+    button.classList.add("ok");
     button.disabled = true;
   });
 }

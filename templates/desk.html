@@ -28,7 +28,7 @@
     <ul class="mails">
     {% for e in inbox %}
       {% set agency = "Lyon" if e.boite.startswith("sav-lyon") else "Paris" %}
-      <li class="mail" data-id="{{ e.id }}" data-agency="{{ agency }}" tabindex="0"
+      <li class="mail" data-id="{{ e.id }}" data-agency="{{ agency }}" tabindex="0" style="--i: {{ loop.index0 }}"
           data-text="{{ (e.de ~ ' ' ~ e.objet ~ ' ' ~ e.corps) | lower }}">
         <div class="mail-head">
           <span class="from">{{ e.de.split("@")[-1] }}</span>
@@ -60,6 +60,7 @@
 const result = document.getElementById("result");
 const APPROVED_KEY = "approved";  // approved email ids ("collé-…" for a pasted email)
 let current = null;               // last /api/triage response
+let timer = null;                 // ticks the "x,x s" clock while Claude works
 
 function approvedIds() {
   try { return JSON.parse(localStorage.getItem(APPROVED_KEY)) || []; } catch { return []; }
@@ -105,8 +106,16 @@ const STEPS = [
 ];
 
 function showPipeline() {
-  result.innerHTML = `<article class="fade-in"><p class="ai-label">Analyse par l'IA</p>
-    <ol class="pipeline">${STEPS.map(([label], i) => `<li class="${i ? "" : "active"}">${label}</li>`).join("")}</ol></article>`;
+  result.innerHTML = `<article class="fade-in">
+    <div class="ai-head"><p class="ai-label">Analyse par l'IA</p><span class="timer">0,0 s</span></div>
+    <ol class="pipeline">${STEPS.map(([label], i) => `<li class="${i ? "" : "active"}">${label}</li>`).join("")}</ol>
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div></article>`;
+  // Real elapsed time, stopped when the answer arrives: the person sees how long the AI took.
+  const clock = result.querySelector(".timer"), t0 = performance.now();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    clock.textContent = `${((performance.now() - t0) / 1000).toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1})} s`;
+  }, 100);
 }
 
 async function tickPipeline(d) {
@@ -126,12 +135,14 @@ async function triage(payload) {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
+    clearInterval(timer);
     if (!res.ok) throw new Error(data.detail || "Le service d'analyse ne répond pas.");
     current = data;
     await tickPipeline(data);
     renderCard(data);
     result.scrollTop = 0;  // the pane scrolls on its own: always open a new card at its top
   } catch (err) {
+    clearInterval(timer);
     result.innerHTML = `<article class="error fade-in"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
     document.getElementById("retry").onclick = () => triage(payload);
   }
@@ -185,7 +196,7 @@ function renderCard(d) {
       <textarea id="reply" rows="8">${esc(d.reply)}</textarea>
     </label>
     <footer>
-      <button id="approve" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Enregistré (démo) — rien n'est envoyé" : "Approuver"}</button>
+      <button id="approve" class="${done ? "ok" : ""}" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Enregistré (démo) — rien n'est envoyé" : "Approuver"}</button>
     </footer>
   </article>`;
 
@@ -206,6 +217,7 @@ async function approveCard(id, button) {
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "L'enregistrement a échoué.");
     markApproved(id);
     button.textContent = "Enregistré (démo) — rien n'est envoyé";
+    button.classList.add("ok");
     button.disabled = true;
   } catch (err) {
     button.textContent = "Réessayer : " + err.message;
