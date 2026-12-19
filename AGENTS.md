@@ -154,7 +154,8 @@ flowchart LR
 The email of 26 Nov, 20:45, to `sav@` (from the dataset's inbox, `M015198`):
 
 > **From:** gerance@restaurantd-entreprise.fr · **Subject:** Demande d'intervention
-> Bjr · GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE · C'est urgent. · Thomas Nicolas
+>
+> Bjr<br/>GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE<br/>C'est urgent.<br/>Thomas Nicolas
 
 **Step 1, lookup.** `find_customers` finds **9 customers** behind that address, all company restaurants ("Restaurant d'entreprise …"). Three of them have *more* earlier requests from it than the right one, so "pick the most frequent" would be wrong:
 
@@ -206,37 +207,35 @@ The fault examples are not written by us: they are the most common phrasings cus
 ```mermaid
 sequenceDiagram
     autonumber
-    actor C as Customer
-    participant T as triage.py · plain Python
-    participant B as brain.py · lookups
-    participant R as Claude · read_email
-    participant D as Claude · draft_reply
-    actor A as Desk agent
-    C->>T: Email to sav@ · GLACE SUR LE VENTILO DE LA VITRINE · C'est urgent · Thomas Nicolas
-    T->>B: find_customers(sender, subject, body, Paris box)
-    B-->>T: 9 candidates, 107 machines, past_requests 0 to 4
-    T->>R: email + 9 candidates + 14 fault codes with real customer wording
-    R-->>T: CLI-12470 signed by its contact · EQ-133265 its only display case · FROID-03 · P1
-    T->>B: suggest_parts(FROID-03, Polarys, display case)
-    B-->>T: NTC probe used in 12 past repairs · Polarys controller 9 · other NTC probe 1
-    T->>B: visit_day · pick_technician · where_is
-    B-->>T: Friday 27 Nov · Maxime Dupuis, probe in his van · controller at Gennevilliers
-    T->>B: contract_terms(EQ-133265)
-    B-->>T: Confort contract, travel and labour included, parts billed
-    T->>D: facts only · customer, machine, fault, P1, technician, day, billing sentence
-    D-->>T: reply in plain words, no codes, one tip to protect the food
-    T-->>A: one card in 4.8 s
-    A->>A: checks, picks the machine if needed, edits, Approve · logged, nothing sent
+    participant T as triage.py
+    participant B as brain.py<br/>lookups
+    participant R as Claude<br/>read_email
+    participant D as Claude<br/>draft_reply
+    Note over T,D: the customer's email to sav@<br/>GLACE SUR LE VENTILO DE LA VITRINE · urgent
+    T->>B: find_customers
+    B-->>T: 9 candidates<br/>107 machines
+    T->>R: email + candidates<br/>+ 14 fault codes
+    R-->>T: CLI-12470 · EQ-133265<br/>FROID-03 · P1
+    T->>B: suggest_parts<br/>pick_technician<br/>where_is · contract_terms
+    B-->>T: NTC probe, 12 repairs<br/>in Maxime Dupuis's van<br/>Fri 27 Nov · Confort
+    T->>D: facts only
+    D-->>T: the reply
+    Note over T,D: one card in 4.8 s<br/>the desk agent edits it and clicks Approve<br/>logged, nothing sent
 ```
 
 The reply Claude wrote in that run:
 
 > Dear Thomas Nicolas,
+>
 > Thank you for your message. We understand that frost has built up on the evaporator of your Polarys refrigerated display case in the dining room, and that this is urgent.
+>
 > Our technician Maxime Dupuis will come on Friday 27 November.
+>
 > Billing: Confort contract: travel and labour included, parts billed.
+>
 > Until the visit, please move the most sensitive food to another cold unit, such as a cold room or another fridge, and keep the display case closed as much as possible to hold the cold inside.
-> Kind regards, The after-sales team, Brévane Froid & Cuisine
+>
+> Kind regards,<br/>The after-sales team, Brévane Froid & Cuisine
 
 **Checked against the dataset:** the job Brévane opened from this email (INT-IDF-2026-18227) changed the probe `SONDE-UNI-100` on 30 Nov, our first suggestion, which was already in Maxime Dupuis's van 3 days earlier.
 
@@ -253,26 +252,23 @@ The missed-calls list (36 numbers nobody called back between 16 and 30 Nov) feed
 
 ```mermaid
 sequenceDiagram
-    actor P as Person on the phone
-    participant W as Browser · agent.html
+    participant W as Browser<br/>agent.html
     participant API as app.py
     participant B as brain.py
-    participant V as Claude · call_agent
-    participant S as Claude · summarize_call
-    W->>API: POST /api/call · phone + the call so far
-    API->>B: caller_file(phone)
-    B-->>API: missed calls, customer, machines with billing, last visit, visit offer
-    API->>V: caller file + the last 20 turns
-    V-->>API: next sentence, under 40 words, no codes
+    participant V as Claude<br/>call_agent
+    participant S as Claude<br/>summarize_call
+    W->>API: POST /api/call<br/>the call so far
+    API->>B: caller_file
+    B-->>API: machines, billing,<br/>last visit, visit offer
+    API->>V: caller file<br/>+ last 20 turns
+    V-->>API: next sentence<br/>under 40 words
     API-->>W: say
-    W->>P: the browser reads it aloud
-    P->>W: answers, the browser turns speech into text
-    Note over W,V: repeated at every turn
-    W->>API: hang up · POST /api/call/end
-    API->>S: transcript + this customer's machines as the only choices
-    S-->>API: outcome, machine, problem, urgency, summary as JSON
-    API->>B: call_request · day, technician, billing from the data
-    API-->>W: request stored if a visit or a call-back was agreed
+    Note over W,V: the browser reads it aloud to the caller<br/>and turns the answer into text<br/>repeated at every turn
+    W->>API: hang up<br/>POST /api/call/end
+    API->>S: transcript + this<br/>customer's machines
+    S-->>API: outcome, machine,<br/>problem, urgency
+    API->>B: call_request<br/>day, technician, billing
+    API-->>W: stored if a visit or<br/>a call-back is agreed
 ```
 
 Example of a caller file (real, number 06 39 98 88 49): *Cantine Résidence Bleue II 34, Issy-les-Moulineaux, contact Florian Dumont; 1 missed call, Friday 27 November at 19:18, waited 7 min, menu choice "new breakdown"; visit offer Tuesday 1 December with Maxime Dupuis; each machine with "Out of contract: travel €79, labour €92 an hour, and parts billed".* The agent can say these facts and nothing else.
@@ -280,14 +276,13 @@ Example of a caller file (real, number 06 39 98 88 49): *Cantine Résidence Bleu
 ## 7. Payment reminders
 
 ```mermaid
-flowchart LR
-    I["Invoices Paris + Lyon<br/>+ the reminders compta@ already sent"] --> U["build_unpaid<br/>€1.94M overdue on 1 Dec<br/>1,008 customers, 2,339 invoices"]
-    U --> X["112 invoices, €33,920<br/>billed out of contract while the<br/>installed base says under contract:<br/>to correct, never chased"]
-    U --> D["40 biggest debtors<br/>next step on the ladder Brévane uses:<br/>reminder, second, final, formal notice"]
-    D --> F["POST /api/relance · facts only<br/>numbers, dates, amounts, total,<br/>deadline 8 days later"]
-    F --> C[["Claude · draft_reminder<br/>one email for all the invoices,<br/>tone set by the step"]]
+flowchart TB
+    I["Invoices Paris + Lyon<br/>reminders already sent"] --> U["build_unpaid<br/>€1.94M overdue on 1 Dec<br/>1,008 customers<br/>2,339 invoices"]
+    U --> X["112 invoices, €33,920<br/>billed without contract,<br/>machine under contract:<br/>to correct, not chase"]
+    U --> D["40 biggest debtors<br/>next step on the ladder<br/>reminder → formal notice"]
+    D --> C[["Claude · draft_reminder<br/>facts only: invoices,<br/>total, deadline +8 days<br/>tone set by the step"]]
     C --> H{"Accounts edits<br/>Approve sending"}
-    H --> L["Logged · nothing sent"]
+    H --> L["Logged, nothing sent"]
     classDef ai fill:#fde7d8,stroke:#d9480f,stroke-width:2px,color:#000
     classDef human fill:#e6f4ea,stroke:#2b8a3e,color:#000
     class C ai
