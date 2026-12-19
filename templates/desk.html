@@ -82,8 +82,34 @@ function whereText(w) {
   }
 }
 
+// The steps of /api/triage, shown while the request runs. Nothing is faked: all steps stay pending
+// until the real answer arrives, then each one is ticked with the value the API actually returned.
+const STEPS = [
+  ["Lecture de l'e-mail", d => `urgence ${esc(d.urgency)} · ${esc(d.fault?.label)}`],
+  ["Client", d => esc(d.customer?.name)],
+  ["Machine", d => { const m = d.machines.find(m => m.id === d.machine_id); return m ? `${esc(m.type)} ${esc(m.brand)}` : "à choisir"; }],
+  ["Contrat", d => d.contract ? esc(d.contract.tier) : "sans contrat"],
+  ["Pièces probables", d => `${d.parts.length} suggérées d'après l'historique`],
+  ["Technicien qui a la pièce", d => d.technician ? esc(d.technician.name) : "à planifier"],
+  ["Réponse au client rédigée", () => "en français, modifiable"],
+];
+
+function showPipeline() {
+  result.innerHTML = `<article class="fade-in"><p class="ai-label">Analyse par l'IA</p>
+    <ol class="pipeline">${STEPS.map(([label], i) => `<li class="${i ? "" : "active"}">${label}</li>`).join("")}</ol></article>`;
+}
+
+async function tickPipeline(d) {
+  const items = result.querySelectorAll(".pipeline li");
+  for (const [i, [label, value]] of STEPS.entries()) {
+    items[i].className = "done";
+    items[i].innerHTML = `${label} : <b>${value(d)}</b>`;
+    await new Promise(r => setTimeout(r, 180));  // short pause so the eye can follow each step
+  }
+}
+
 async function triage(payload) {
-  result.innerHTML = `<article aria-busy="true">Analyse en cours…</article>`;
+  showPipeline();
   result.scrollIntoView({behavior: "smooth"});
   try {
     const res = await fetch("/api/triage", {
@@ -92,9 +118,10 @@ async function triage(payload) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || "Le service d'analyse ne répond pas.");
     current = data;
+    await tickPipeline(data);
     renderCard(data);
   } catch (err) {
-    result.innerHTML = `<article class="error"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
+    result.innerHTML = `<article class="error fade-in"><p>${esc(err.message)}</p><button id="retry" class="secondary">Réessayer</button></article>`;
     document.getElementById("retry").onclick = () => triage(payload);
   }
 }
@@ -113,7 +140,8 @@ function renderCard(d) {
     : "Aucun technicien n'a la pièce : à planifier après réception";
 
   result.innerHTML = `
-  <article class="card">
+  <article class="card fade-in">
+    <p class="ai-label">Demande préparée par l'IA · à valider</p>
     <header>
       <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
       <strong>${esc(d.fault?.label)}</strong> <span class="code">${esc(d.fault?.code)}</span>

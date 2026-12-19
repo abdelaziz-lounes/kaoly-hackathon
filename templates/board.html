@@ -8,12 +8,25 @@
   <p>Semaine du 1<sup>er</sup> au 5 décembre : les interventions bloquées sur une pièce, et où la pièce se trouve déjà.</p>
 </hgroup>
 
-<p class="headline"><strong>{{ fixable }}</strong> interventions débloquables aujourd'hui sans rien commander
-  <span class="muted">sur {{ jobs | length }} en attente d'une pièce</span></p>
+<!-- Impact banner: the 4 ways to get the awaited part, sized by count (from brain.json). -->
+<section class="impact fade-in">
+  <p><span class="big">{{ fixable }}</span> interventions débloquables aujourd'hui, sans rien commander</p>
+  <p class="sub">= {{ fixable }} deuxièmes visites évitées cette semaine, soit ≈ {{ "{:,}".format(fixable * 219).replace(",", " ") }} € de capacité technicien libérée
+    (à 219 €, la facture moyenne d'un dépannage à Paris)</p>
+  <div class="stack" role="img" aria-label="Répartition des {{ jobs | length }} interventions en attente">
+    {% for kind in ["warehouse", "van", "transfer", "order"] %}
+    <span class="k-{{ kind }}" style="width: {{ 100 * counts[kind] / (jobs | length) }}%"></span>
+    {% endfor %}
+  </div>
+  <div class="legend">
+    {% for kind, label in FILTER.items() %}<span><i class="k-{{ kind }}"></i>{{ label }} · {{ counts[kind] }}</span>{% endfor %}
+    <span>sur {{ jobs | length }} en attente d'une pièce</span>
+  </div>
+</section>
 <p class="muted"><a href="#ventes">Pendant que vous y êtes : {{ offer_counts.values() | sum }} offres à proposer sur les visites de la semaine ↓</a></p>
 
 <!-- Filters: one chip per way to get the part. Counts come straight from brain.json. -->
-<div class="chips" role="group" aria-label="Filtrer">
+<div class="chips">
   <button class="chip" data-kind="all" aria-pressed="true">Toutes · {{ jobs | length }}</button>
   {% for kind, label in FILTER.items() %}
   <button class="chip outline" data-kind="{{ kind }}" aria-pressed="false">{{ label }} · {{ counts[kind] }}</button>
