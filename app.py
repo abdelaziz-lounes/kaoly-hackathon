@@ -21,6 +21,19 @@ def desk(request: Request):
     )
 
 
+@app.get("/board")
+def board(request: Request):
+    """Monday board: the jobs waiting for a part, and where that part already is today."""
+    waiting = [j for j in brain.BRAIN["board"] if j["status"] == "en_attente_piece"]
+    waiting.sort(key=lambda j: (j["priority"], j["date"], j["slot"]))  # P1 first, then by day
+    kinds = [j["fix_today"]["kind"] for j in waiting]
+    counts = {k: kinds.count(k) for k in ("warehouse", "van", "transfer", "order")}
+    return templates.TemplateResponse(
+        request, "board.html",
+        {"jobs": waiting, "counts": counts, "fixable": counts["warehouse"] + counts["van"]},
+    )
+
+
 # ---------- API (owner A): the page calls these with fetch() ----------
 
 class TriageIn(BaseModel):

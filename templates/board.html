@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Planning du lundi{% endblock %}
+{% set ACTION = {"warehouse": "Récupérer au magasin de", "van": "Prendre dans le camion de", "transfer": "Transfert depuis", "order": "À commander"} %}
+{% set FILTER = {"warehouse": "Magasin", "van": "Camion d'un collègue", "transfer": "Transfert", "order": "À commander"} %}
+{% block content %}
+<hgroup>
+  <h1>Planning du lundi</h1>
+  <p>Semaine du 1<sup>er</sup> au 5 décembre : les interventions bloquées sur une pièce, et où la pièce se trouve déjà.</p>
+</hgroup>
+
+<p class="headline"><strong>{{ fixable }}</strong> interventions débloquables aujourd'hui sans rien commander
+  <span class="muted">sur {{ jobs | length }} en attente d'une pièce</span></p>
+
+<!-- Filters: one chip per way to get the part. Counts come straight from brain.json. -->
+<div class="chips" role="group" aria-label="Filtrer">
+  <button class="chip" data-kind="all" aria-pressed="true">Toutes · {{ jobs | length }}</button>
+  {% for kind, label in FILTER.items() %}
+  <button class="chip outline" data-kind="{{ kind }}" aria-pressed="false">{{ label }} · {{ counts[kind] }}</button>
+  {% endfor %}
+</div>
+
+<div class="jobs">
+{% for j in jobs %}
+  {% set fix = j.fix_today %}
+  <article class="job" data-id="{{ j.id }}" data-kind="{{ fix.kind }}">
+    <div class="when">
+      <span class="badge {{ j.priority }}">{{ j.priority }}</span>
+      {{ j.date[8:10] }}/{{ j.date[5:7] }} · {{ j.slot.replace(":00", "h").replace("-", "–") }}
+      <span class="muted">· {{ j.agency }}</span>
+    </div>
+    <div class="what">
+      <strong>{{ j.customer_name }}</strong><br>
+      <span class="muted">{{ j.machine_label }} · technicien prévu : {{ j.tech_name }}</span><br>
+      Pièce : {{ j.part_label }} <span class="code">{{ j.part }}</span>
+    </div>
+    <div class="fix {{ fix.kind }}">
+      {{ ACTION[fix.kind] }}
+      {%- if fix.kind == "van" %} {{ fix.tech_name }}{% elif fix.site %} {{ fix.site }}{% endif %}
+      {%- if fix.qty %} <span class="muted">({{ fix.qty }} en stock)</span>{% endif %}
+      <button class="validate {{ 'secondary' if fix.kind == 'order' else '' }}">
+        {{ "Valider la commande" if fix.kind == "order" else "Valider le transfert" }}
+      </button>
+    </div>
+  </article>
+{% endfor %}
+</div>
+
+<script>
+// One click per hand-off. Nothing is sent: validated jobs are kept in localStorage ("Enregistré (démo)").
+const KEY = "board-validated";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const save = ids => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch {} };
+
+function showValidated() {
+  const ids = load();
+  document.querySelectorAll("article.job").forEach(job => {
+    if (!ids.includes(job.dataset.id)) return;
+    const button = job.querySelector("button.validate");
+    button.textContent = "Enregistré (démo)";
+    button.disabled = true;
+  });
+}
+
+document.querySelectorAll("button.validate").forEach(button => {
+  button.onclick = () => {
+    save([...new Set([...load(), button.closest("article").dataset.id])]);
+    showValidated();
+  };
+});
+
+document.querySelectorAll("button.chip").forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll("button.chip").forEach(c => {
+      c.setAttribute("aria-pressed", c === chip);
+      c.classList.toggle("outline", c !== chip);
+    });
+    document.querySelectorAll("article.job").forEach(job => {
+      job.hidden = chip.dataset.kind !== "all" && job.dataset.kind !== chip.dataset.kind;
+    });
+  };
+});
+showValidated();
+</script>
+{% endblock %}
