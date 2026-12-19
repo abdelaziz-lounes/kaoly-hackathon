@@ -1,10 +1,10 @@
 # CLAUDE.md — Kaoly Hackathon repo
 
-Copy this file to the repo root at 10:00. Fill in the "Decided at 10:45" section once the problem is chosen.
+Working notes for the team and for Claude: the rules, the scoring, the deadlines and what we decided.
 
 ## Context
 
-- One-day hackathon (Paris, 19 Dec 2026). Team of 2. Build window **10:00 → 17:00**, then a hard freeze.
+- One-day hackathon (Paris, 19 Dec 2026). Team of 2. Build window **10:00 → 17:30** (official close); our own freeze is **17:00**.
 - Brief: a real traditional SMB (dataset is synthetic / anonymized). Goal: make the company **AI-native**, i.e. rebuild how one of its services actually runs, not bolt a chatbot onto it.
 - Judges include CEOs and the company's own CEO. They value working software on the real data and measurable business impact.
 
@@ -40,20 +40,38 @@ Copy this file to the repo root at 10:00. Fill in the "Decided at 10:45" section
 
 | Time | Milestone |
 |---|---|
-| 10:45 | Problem chosen (see `KICKOFF.md` in the prep kit) |
+| 10:45 | Problem chosen (see `docs/prep/KICKOFF.md`) |
 | 11:30 | Something live at the deployed URL |
 | 13:00 | End-to-end flow works on the event dataset |
 | 15:00 | Feature freeze: fixes and polish only |
 | 16:00 | README + diagram + demo video done |
-| 16:30 | Submitted on BuilderBase (official freeze is 17:00) |
+| 16:30 | Submitted on BuilderBase (official close is 17:30) |
 
-## Decided at 10:45 (fill in)
+## Decided at 10:45
 
-- **Company and service we rebuild:** TODO
-- **Problem, in one sentence, with a number:** TODO
-- **User of the product:** TODO
-- **Stack:** TODO (frontend / backend / AI / hosting)
-- **Where the dataset lives in the repo:** TODO (`data/` — check with the organisers whether committing it is allowed)
-- **Run locally:** TODO
-- **Deploy:** TODO
-- **Out of scope today:** TODO
+- **Company and service we rebuild:** Brévane Froid & Cuisine (150 people, repairs fridges and kitchens for restaurants, Paris + Lyon). We rebuild the **after-sales front door**: from a customer's breakdown email to a technician arriving with the right spare part.
+- **Problem, in one sentence, with a number:** The court refused Brévane the after-sales desk and sales-admin hires. Meanwhile:
+  - on Monday 8–10h it loses 1 call in 3 (32.1%);
+  - 1 repair visit in 5 is a second trip (20.5% Paris, 20.9% Lyon), 72% of the time because the spare part was not in the van;
+  - those second trips cost about 6 of its 62 technicians' time.
+- **User of the product:** the after-sales desk agent and the dispatcher (Paris and Lyon). A salesperson approves the sales-box offers.
+- **Scope, in build order:**
+  1. **AI desk.** A real `sav@` / `sav-lyon@` email (or one pasted live) is matched to:
+     - the customer;
+     - the right machine among theirs;
+     - the contract on that machine (`parc` is authoritative).
+
+     It then suggests the top-3 spare parts, picks the technician whose van holds them (or "order now"), and drafts the French reply. A human approves.
+  2. **Monday board.** The 43 jobs blocked on a part on 1–5 Dec; 26 can be unblocked today from a warehouse or a colleague's van. One click per hand-off.
+  3. **Sales box** (stretch, only once 1 and 2 work, around 14:00): leak check due, no contract, R404A replacement, renewal due. A salesperson approves.
+- **Figures and demo script:** `DATA_MAP.md` §5 (worked example: email of 26 Nov to `CLI-15670`, Glacéo display case `EQ-170358`). Part suggestions are right in the top 3 55% of the time on held-out data, so the UI shows them as suggestions and a human decides.
+- **Stack:** *proposed, to confirm*:
+  - Python preprocessing of `data/` into a compact JSON or SQLite "brain": customers matched across Paris and Lyon by SIRET, machine → brand → contract, parts history, stock in warehouses and vans;
+  - a web app on Vercel;
+  - Claude for the two language steps: reading the email and picking the machine; drafting the French reply;
+  - everything else is plain, deterministic lookups.
+- **Where the dataset lives in the repo:** `data/`, git-ignored for now. The organisers' public repo ships `data/`, so committing it is very likely allowed: confirm on WhatsApp. The app ships only the pre-built brain, not the 48 MB of raw files.
+- **Run locally:** TODO once the stack is confirmed.
+- **Deploy:** TODO (Vercel; the prep smoke test already works).
+- **Deadline:** the official submission closes at **17:30** (`data-room/docs/04`). We keep **17:00** as our own freeze.
+- **Out of scope today:** collections and cash; Lyon voice capture; quote drafting; van-kit redesign; really sending emails or WhatsApp messages (we draft, a human approves).

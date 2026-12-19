@@ -1,8 +1,8 @@
 # DATA_MAP — Brévane Froid & Cuisine data room
 
-Source: the event data room, `github.com/abhinxx/kaoly-hackathon-2026`, copied into `data/` (git-ignored until the organisers confirm it may be published).
+Source: the event data room, `github.com/abhinxx/kaoly-hackathon-2026`, copied into `data/` (git-ignored until the organisers confirm it may be published; their own repo is public with `data/` inside, so it is very likely fine).
 Export date 2026-12-01. History 2024-12-01 → 2026-11-30, plus a live week 1–5 Dec 2026.
-All figures below were computed from the raw files. "IDF" means Paris (Gennevilliers); "Lyon" means Vénissieux.
+All figures below were computed from the raw files, and re-checked on 19 Dec with a second independent script. "IDF" means Paris (Gennevilliers); "Lyon" means Vénissieux.
 
 ## 1. Inventory
 
@@ -30,18 +30,20 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 ## 2. Where the business breaks: figures you can quote
 
 ### A. Return visits caused by missing parts (field capacity)
-- **20.5% of Paris visits (8,479) and 20.9% of Lyon visits (2,710) are return visits.** The share has been flat for two years; the mobile app did not move it (first-time fix 72.5% on app vs 73.6% on paper).
+- **20.5% of Paris visits (8,479) and 20.9% of Lyon visits (2,710) are return visits.** The share has been flat for two years; the mobile app did not move it (completed Paris breakdowns resolved on the first visit: 68.9% overall, 68.6% with the app vs 70.0% on paper).
 - Where the original visit is linked, **72% of returns (3,987 / 5,541) happened because a part had to be ordered**. 3,246 Paris reports literally say the part was "pas dans le véhicule" or not in the kit.
-- Paris return visits alone took **14,489 technician-hours over 24 months** (103 min each, travel included). That is about 4.5 full-time technicians every year. Adding Lyon gives about 6 of the 62 vans, while the company is not allowed to hire.
-- **The van kit is from 2019 and no longer fits the work:** only 9 of the 40 most-used parts are in it, it covers 34% of part usage, and 27% of kit slots are empty in the vans (65.5% below target).
-- **Live week (1–5 Dec):** 43 jobs are blocked "waiting on a part". **For 22 of them the part is already in a warehouse, and for 18 it is in another technician's van.**
+- Paris return visits alone took **14,489 technician-hours over 24 months** (103 min each, travel included). That is about 4.5 full-time technicians every year. Adding Lyon: **about 5,600 returns a year, about 9,600 technician-hours, so about 6 of the 62 technicians** (assuming a Lyon return takes as long as a Paris one, 1,600 h per full-time technician), while the company is not allowed to hire.
+- **Capacity is shrinking:** 10 technical staff left in the 24 months (9 were hired). Under safeguard, leavers can no longer be replaced.
+- **The van kit is from 2019 and no longer fits the work:** only 9 of the 40 most-used parts are in it, it covers 34% of the part lines fitted (37% by quantity), and 27% of kit slots are empty in the vans (65.5% below target).
+- **Live week (1–5 Dec):** 43 jobs are blocked "waiting on a part" (37 Paris, 6 Lyon; 17 are P1). **For 15 of them the part is in their own site's warehouse (7 more only in the other site's), and for 18 it is in another technician's van: 26 can be unblocked today without ordering anything.**
 - The parts are predictable: within a fault code, the most common part family covers 37–64% of repairs, and the machine's brand (from `parc`) gives the exact reference (e.g. `REGUL-KAL-100`).
+- **Tested on held-out data** (learned from Dec 2024–May 2026, scored on Jun–Nov 2026): fault code + brand + machine type puts the part actually fitted in the **top 3 suggestions 55% of the time** (58% when the machine is in `parc`), top 5 61%, top 1 33%. The customer's free-text symptom points to the right fault code 86% of the time. Good enough to suggest a part, not to decide alone.
 
 ### B. Cash: overdue money, slow billing, possibly unbilled work
 - **€1.94M overdue at export** (Paris €1.52M, Lyon €0.42M), of which **€715k is more than 180 days late**. 63% of invoices are paid after their due date. The top 20 Paris debtors owe €559k.
 - Reminders are sent by hand: `compta@` sent **17,178 reminder emails** (9,066 first reminders, 4,685 second, 2,045 final, 1,068 formal notices). There were 203 "invoice error" replies.
 - **Lyon invoices a visit 15 days after it happens (median) vs 3 days in Paris**, because paper slips are re-keyed 8 days late (median; max 105 days).
-- Completed Paris visits with **no invoice**: 11,752 (30%). Most are legitimately covered by a contract. Applying the tier rules (Essentiel pays labour, Confort pays parts, Premium pays nothing), the real Paris leak is **844 billable breakdowns never invoiced (786 with no contract, 58 Essentiel), about €185k over 24 months**. Lyon has 5,618 completed slips without a linked invoice: 1,721 invoices carry no slip ref, 135 slips were never keyed, and 602 were keyed more than 3 weeks late (the rule says a visit not invoiced within 6 weeks is never invoiced). ⚠ The Lyon figure needs matching by customer and date before it is quoted.
+- Completed Paris visits with **no invoice**: 11,752 (30%). Most are legitimately covered by a contract. Applying the tier rules (Essentiel pays labour, Confort pays parts, Premium pays nothing), the real Paris leak is **about 830 billable breakdowns never invoiced** (768 with no contract, 62 Essentiel, with the tier taken from the machine's contract in `parc`), **of which 759 are already past the 6-week cut-off**, so lost for good. An earlier count gave 844 (786 no contract, 58 Essentiel), about €185k over 24 months. Lyon has 5,618 completed slips without a linked invoice: 1,721 invoices carry no slip ref, 135 slips were never keyed, and 602 were keyed more than 3 weeks late (the rule says a visit not invoiced within 6 weeks is never invoiced). ⚠ The Lyon figure needs matching by customer and date before it is quoted.
 - **3,441 Paris visits carry a contract different from the one on the machine** (`parc`, which is the authoritative source). This is where the "I'm under contract" disputes come from.
 - 2,236 Paris return visits were for contract customers, so they earned nothing: return travel is never billed again and labour is included.
 
@@ -54,8 +56,8 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 
 ### D. Contracts lost by forgetting to renew
 - **All 223 expired, not-renewed contracts were explicit-renewal (`expresse`) contracts: €306k/yr of recurring revenue** lost. No auto-renewal contract expired; the 129 terminations were all automatic-renewal contracts cancelled by the customer.
-- 285 explicit-renewal contracts are active now (€395k/yr), with **about €106k due in the next 90 days**.
-- 1,375 Paris clients had 6 or more breakdowns in 24 months and have no contract: upsell targets.
+- 285 explicit-renewal contracts are active now (€395k/yr). **65 of them come up for renewal in the next 90 days (€85k/yr).** These active contracts have no `date_fin`, so the date is the last renewal (or start) + 1 year.
+- 1,413 Paris clients had 6 or more breakdowns in 24 months and have no active contract (1,269 never had one): upsell targets.
 
 ### E. Refrigerant (F-gas) leak checks: legal exposure plus revenue
 - Using the memo's rule (more than 5 t CO₂e means a check every 12 months, more than 50 t every 6), **3,858 machines have no recorded check (1,930) or are overdue (1,928)**.
@@ -63,7 +65,7 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 - 2,032 of these run on R404A, a high-GWP gas being phased out, so they are replacement-quote candidates.
 
 ### F. Intake: phones and inboxes
-- 13,795 calls missed (14.8%). **9,059 of those callers called back the same day.** **On Monday 8–10h, 32.1% of calls are lost**, which confirms the customer-service manager's "one in three". The missed rate is about 47% after 18h, against 7% mid-morning.
+- 13,795 calls missed (14.8%). **9,059 of those callers called back the same day.** **4,739 missed calls were never followed by an answered call from the same number within 24 hours** (about 2,400 a year of customers who may have gone elsewhere). **On Monday 8–10h, 32.1% of calls are lost**, which confirms the customer-service manager's "one in three". The missed rate is about 47% after 18h, against 7% mid-morning.
 - 15,201 answered calls (27.5% of those with a reason recorded) were customers chasing the status of a job. The reason is left blank on 30% of answered calls ("too many clicks").
 - 12,138 customer-started email threads, 7,671 with no reply in the mailbox. Some may have been handled by phone, so treat this as a weak signal.
 
@@ -82,9 +84,9 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 
 | Who | Says | Data says |
 |---|---|---|
-| Ops Director / Paris scheduler | First-visit fix is 80% / "9 out of 10" | 72.5% of first visits resolved; 20.5% of all visits are returns |
+| Ops Director / Paris scheduler | First-visit fix is 80% / "9 out of 10" | 68.9% of completed breakdowns resolved on the first visit; 20.5% of all visits are returns |
 | Lyon director | "Half as many return visits as Paris" | Lyon 20.9% vs Paris 20.5%, the same |
-| CEO | "I'm sure we bill everything we do" | 844 billable Paris breakdowns never invoiced; 5,618 Lyon slips with no linked invoice |
+| CEO | "I'm sure we bill everything we do" | About 830 billable Paris breakdowns never invoiced (759 past the 6-week cut-off); 5,618 Lyon slips with no linked invoice |
 | CFO | DSO about 50 days | 63% of invoices paid late, €1.94M overdue; the balance sheet implies about 75 days |
 | Sales rep | "Our quotes go out in 48 hours" | Median 6 days, flat for two years |
 | Customer service manager | "Mondays 8–10 we lose one call in three" | **Confirmed: 32.1%** |
@@ -97,10 +99,51 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 
 | # | Problem | Hard evidence | Who suffers | AI-native version | Live demo on the data |
 |---|---|---|---|---|---|
-| 1 | **Return visits caused by missing parts** | 20.5% of visits are returns; 72% of linked returns were a part to order; ~14.5k technician-hours in Paris over 2 years (≈4.5 FTE/yr); the 2019 kit covers 34% of usage | Technicians, schedulers, P1 customers; CEO (capacity without hiring) | Predict the part from the French symptom plus the machine's brand and model (54k past visits), check which van or warehouse holds it, and assign the technician who carries it. Rebuild each van's kit from actual usage within €10k by rebalancing existing stock | **The 1–5 Dec board: 43 blocked jobs, 22 have the part in a warehouse today, 18 in a colleague's van.** "Monday morning, unblock these now" |
+| 1 | **Return visits caused by missing parts** | 20.5% of visits are returns; 72% of linked returns were a part to order; ~14.5k technician-hours in Paris over 2 years (≈4.5 FTE/yr); the 2019 kit covers 34% of usage | Technicians, schedulers, P1 customers; CEO (capacity without hiring) | Predict the part from the French symptom plus the machine's brand and model (54k past visits), check which van or warehouse holds it, and assign the technician who carries it. Rebuild each van's kit from actual usage within €10k by rebalancing existing stock | **The 1–5 Dec board: 43 blocked jobs, 26 can be unblocked today (part in their own warehouse for 15, in a colleague's van for 18).** "Monday morning, unblock these now" |
 | 2 | **Desk and quote load with hiring frozen** | 32% of calls lost Mon 8–10; 9,059 same-day call-backs; 27.5% are status chasing; 12k inbound emails; quotes take a median 6 days, accepted 41% vs 29% when slower; €24.6M of quotes never answered, 1,207 never chased | Customer service (10 people), sales admin (3), CEO's question 3 | An inbox/WhatsApp agent: match the customer (dedupe by SIRET), check the machine's contract, set priority, create the ticket, send arrival-time updates; replacement quotes drafted from the technician's report, rate card and catalogue, sent within 48h with an automatic follow-up. A human approves sends | Paste a real `sav@` email → ticket + contract status + reply. A real "quote needed" visit → priced draft quote |
-| 3 | **Cash: collections and billing integrity** | €1.94M overdue (€715k > 180 days); 17,178 reminder emails written by hand; one collector for both sites; 844 unbilled Paris breakdowns; 3,441 visits with the wrong contract; Lyon bills 15 days late | CFO, collections, CEO; the court wants cash in H1 | A ranked collections worklist with drafted French reminders per chain, disputes auto-checked against the authoritative contract, and every visit matched to an invoice before the 6-week cut-off | Real overdue ledger → today's 20 calls to make + drafted emails. Every 10 days of DSO ≈ €465k cash |
-| 4 | **Revenue from the installed base** | 3,321 out-of-contract machines due a leak check (~€480k never offered); 2,032 on R404A (replacements); €306k/yr of explicit-renewal contracts lost (all 223 lapses); €106k due in the next 90 days; 1,375 repeat-breakdown customers with no contract | Sales, QHSE, CEO | A nightly agent producing a prioritised sales and compliance list with drafted offers | The real list for this week, with drafted offers |
+| 3 | **Cash: collections and billing integrity** | €1.94M overdue (€715k > 180 days); 17,178 reminder emails written by hand; one collector for both sites; about 830 unbilled Paris breakdowns; 3,441 visits with the wrong contract; Lyon bills 15 days late | CFO, collections, CEO; the court wants cash in H1 | A ranked collections worklist with drafted French reminders per chain, disputes auto-checked against the authoritative contract, and every visit matched to an invoice before the 6-week cut-off | Real overdue ledger → today's 20 calls to make + drafted emails. Every 10 days of DSO ≈ €465k cash |
+| 4 | **Revenue from the installed base** | 3,321 out-of-contract machines due a leak check (~€480k never offered); 2,032 on R404A (replacements); €306k/yr of explicit-renewal contracts lost (all 223 lapses); 65 renewals (€85k/yr) due in the next 90 days; 1,413 repeat-breakdown customers with no active contract | Sales, QHSE, CEO | A nightly agent producing a prioritised sales and compliance list with drafted offers | The real list for this week, with drafted offers |
 | 5 | **Lyon paper capture** | Slips keyed 8 days late (median); 5,978 slips with no machine ID; the app was postponed three times | Lyon schedulers, technicians, CFO | A French WhatsApp voice note or photo becomes a structured slip and a draft invoice | Use real `Observations` text as the input |
 
 **Tie-break (which would Marion pay for?):** #2 answers her explicit question 3 ("I'll sign tomorrow"). #1 has the strongest "on Monday" demo and attacks the biggest physical waste. #3 is the most direct cash, but it is also the obvious choice, since the CEO memo says "invoice everything, collect what we're owed", so expect many teams to pick it. #1 and #2 can share one front door: the intake agent predicts the part at the moment the breakdown is reported.
+
+## 5. Decision (19 Dec): AI desk + right spare part, plus a sales box
+
+**Scored on the judging rubric** (our judgment, 1–5 per criterion × weight). Each option pairs two problems from §4 on the same joined data.
+
+| Option | Demo ×35 | Value ×30 | Creativity ×25 | Build ×10 | /100 |
+|---|---|---|---|---|---|
+| **#2 desk + #1 parts (chosen), with a sales box from #4** | 5 | 5 | 4 | 4 | **93** |
+| #1 parts + #4 installed-base revenue | 4 | 5 | 5 | 4 | 88 |
+| #3 cash + #4 installed-base revenue | 4 | 5 | 2 | 5 | 78 |
+
+**Why this one:** it answers the CEO's question 3 head-on. The two hires the court refused (after-sales desk, sales admin) are exactly the work the agent takes over. It also attacks the biggest physical waste (about 6 technicians' time on second trips), and a judge can paste any email and see the result in seconds.
+
+**What it does:**
+1. **AI desk.** A customer email (`sav@` / `sav-lyon@`, or pasted live) is matched to:
+   - the customer;
+   - the right machine among theirs;
+   - the contract on that machine (`parc` is the authoritative source).
+
+   It then suggests the likely spare parts, picks the technician whose van holds them (or says "order now"), and drafts the French reply. A human approves.
+2. **Monday board.** The 43 jobs blocked on a part; 26 fixable today from a warehouse or a colleague's van. One click per hand-off.
+3. **Sales box** (stretch, once 1 and 2 work). "While you're there": legal leak check due, no contract, R404A replacement, renewal due. A salesperson approves each send. On this week's 190 planned jobs:
+   - 18 are on a machine due a leak check with no contract;
+   - 54 are for a customer with 6+ breakdowns and no contract on that machine;
+   - 57 are on R404A machines.
+
+**Worked example (demo script):**
+- Email: `sav@`, 26 Nov 2026 20:45, *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE — C'est urgent."*
+- Customer: Restaurant d'entreprise Hôpital Sud (`CLI-15670`), 7 machines, no contract.
+- Machine: the right one is the Glacéo display case `EQ-170358`. A keyword match wrongly picks the extractor hood, which is why a language model is needed for this step.
+- Past repairs of frost faults on Glacéo display cases used:
+  - temperature probe `SONDE-UNI-100` 13 times, in Maxime Dupuis's van (E048) and 31 in the Gennevilliers warehouse;
+  - Glacéo controller `REGUL-GLA-100` 4 times, in stock nowhere, so order it before the visit.
+- Sales box:
+  - the Glacéo walk-in freezer `EQ-170375` (R404A, 9.27 kg = 36 t CO₂e) legally needs a yearly leak check and has never had one: offer €145;
+  - both refrigeration machines run on R404A: replacement candidates;
+  - 7 machines, no contract: contract offer.
+
+  (The display case itself is only 2.5 t CO₂e, so below the leak-check threshold.)
+
+**Impact estimate:** avoiding a third of part-caused second trips frees about 1,340 visits a year. At the €219 average Paris breakdown invoice, that is about **€290k/yr of billable capacity**, with no hiring. It is an estimate: the one-third assumption is ours.
