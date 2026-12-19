@@ -51,7 +51,7 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 | `scripts/build_brain.py` | Builds `brain/brain.json` and prints the check figures (see "Checks") | A |
 | `brain/brain.json` | Derived data only. Committed so Vercel has it; `data/` stays ignored | A |
 | `brain.py` | Loads the JSON once when the server starts, then answers lookups | A |
-| `ai.py` | The 2 Claude calls: `read_email()` and `draft_reply()` | A |
+| `ai.py` | The Claude calls: `read_email()`, `draft_reply()`, and `call_agent()` (the voice agent on `/agent`, added 19 Dec 15:45) | A |
 | `triage.py` | One email, step by step: the 7 steps below, calling `brain.py` and `ai.py` | A |
 | `app.py` | FastAPI routes: `GET /` and `GET /board` (B); `POST /api/triage` and `POST /api/approve` (A) | A + B |
 | `templates/` | `base.html`, `desk.html`, `board.html`: Jinja pages, Pico.css from a CDN | B |

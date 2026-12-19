@@ -108,6 +108,11 @@ flowchart TB
         M5["Calls of 16–30 Nov"] --> M6["36 numbers never called back<br/>18 known customers, with their last job"]
     end
 
+    subgraph Voice["2c · Voice agent calls back a missed caller: Claude at each turn"]
+        direction LR
+        V1["Caller's file, lookups<br/>machines · contract billing ·<br/>last visit · technician free today"] --> V2["Claude Opus 5.5 · call_agent<br/>speaks French in the browser,<br/>listens through the mic"]
+    end
+
     subgraph People["3 · A person decides, nothing is sent by itself"]
         direction LR
         H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approuver"| O["Request recorded"]
@@ -116,7 +121,9 @@ flowchart TB
 
     Data --> Live
     Data --> Board
+    Data --> Voice
     Live --> People
+    Voice --> People
     Board --> People
 ```
 
@@ -137,8 +144,8 @@ flowchart TB
 
     subgraph Build["3 · Build: Claude Code + the team"]
         direction LR
-        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>2 Claude calls + lookups"]
-        B3["Pages<br/>desk, board, sales box, calls to call back"]
+        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>3 Claude calls + lookups"]
+        B3["Pages<br/>desk, board, sales box, calls to call back,<br/>voice agent"]
     end
 
     subgraph Verify["4 · Verify on real data"]

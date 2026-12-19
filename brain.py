@@ -199,3 +199,55 @@ def contract_terms(machine, agency):
 
 def today():
     return date.fromisoformat(DATASET_NOW[:10])
+
+
+# ---------- Voice agent: what it knows about a missed caller ----------
+
+CALLBACK_DAY = "2026-12-01T08:00"  # Monday morning, when the desk calls back (build_callbacks)
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+        "novembre", "décembre"]
+MOTIFS = {"nouvelle_panne": "nouvelle panne", "suivi_intervention": "suivi d'une intervention", "devis": "devis",
+          "facture": "facture", "question": "question", "autre": "autre demande", "": "pas de choix dans le menu"}
+
+
+def say_day(iso):
+    d = date.fromisoformat(iso[:10])
+    return f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]}"
+
+
+def callback(phone):
+    return next((c for c in BRAIN["callbacks"] if c["phone"] == phone), None)
+
+
+def caller_file(phone):
+    """Everything the voice agent may say to one missed caller, in plain French words (no ids)."""
+    c = callback(phone)
+    if c is None:
+        return None
+    agency = c["agency"] or "Gennevilliers"
+    day = visit_day(CALLBACK_DAY, agency)
+    tech = pick_technician(agency, day, [])
+    file = {
+        "today": say_day(CALLBACK_DAY),
+        "missed_calls": {"count": c["tries"], "last": f'{say_day(c["last"])} à {c["last"][11:13]}h{c["last"][14:16]}',
+                         "longest_wait_min": round(c["wait_max_s"] / 60), "menu_choice": MOTIFS.get(c["motif"], "")},
+        "customer": None,
+        "visit_offer": {"day": say_day(day.isoformat()), "technician": tech["name"] if tech else None},
+    }
+    if c["customer"]:
+        cust = BRAIN["customers"][c["customer"]]
+        file["customer"] = {"name": cust["name"], "city": cust["city"], "contact": cust.get("contact", "")}
+        file["machines"] = [
+            {"machine": f'{m["type"]} {m["brand"]}', "place": m["place"],
+             "billing": contract_terms(m, agency)[1]}
+            for m in machines(c["customer"])
+        ]
+        if c["last_job"]:
+            j = c["last_job"]
+            file["last_visit"] = {"day": say_day(j["date"]), "year": j["date"][:4], "what": j["what"],
+                                  "machine": j["machine"], "result": j["result"]}
+        if c["next_visit"]:
+            v = c["next_visit"]
+            file["next_visit"] = {"day": say_day(v["date"]), "technician": v["tech_name"]}
+    return file

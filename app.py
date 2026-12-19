@@ -52,6 +52,14 @@ def callbacks(request: Request):
     )
 
 
+@app.get("/agent")
+def voice_agent(request: Request, phone: str = ""):
+    """Voice agent: Claude calls back a missed caller, out loud in the browser, from the caller's file."""
+    calls = brain.BRAIN["callbacks"]
+    chosen = brain.callback(phone) or calls[0]
+    return templates.TemplateResponse(request, "agent.html", {"calls": calls, "chosen": chosen})
+
+
 # Leak-check price per visit (issue #12): Paris = Gennevilliers, Lyon = Vénissieux.
 LEAK_CHECK_PRICE = {"Gennevilliers": 145, "Vénissieux": 135}
 
@@ -116,3 +124,23 @@ def api_approve(card: ApproveIn):
     }
     print(json.dumps({"approved": approved}, ensure_ascii=False), flush=True)
     return {"status": "enregistré (démo)", "sent": False}
+
+
+class CallIn(BaseModel):
+    """The call so far: [{role: user|assistant, text}], starting with the customer's "Allô ?"."""
+    phone: str
+    turns: list[dict] = []
+
+
+@app.post("/api/call")
+def api_call(payload: CallIn):
+    file = brain.caller_file(payload.phone)
+    if file is None:
+        raise HTTPException(404, "Numéro inconnu dans la liste des appels à rappeler.")
+    turns = payload.turns[-20:] or [{"role": "user", "text": "Allô ?"}]
+    if turns[0].get("role") != "user":
+        turns = [{"role": "user", "text": "Allô ?"}] + turns
+    try:
+        return {"say": ai.call_agent(file, turns)}
+    except ai.AIError as e:
+        raise HTTPException(502, str(e))
