@@ -1,6 +1,6 @@
 # DATA_MAP — Brévane Froid & Cuisine data room
 
-Source: the event data room, `github.com/abhinxx/kaoly-hackathon-2026`, copied into `data/` (git-ignored until the organisers confirm it may be published; their own repo is public with `data/` inside, so it is very likely fine).
+Source: the event data room, `github.com/abhinxx/kaoly-hackathon-2026`, copied unchanged into `data/` (committed in this repo, as in the organisers' public repo).
 Export date 2026-12-01. History 2024-12-01 → 2026-11-30, plus a live week 1–5 Dec 2026.
 All figures below were computed from the raw files, and re-checked on 19 Dec with a second independent script. "IDF" means Paris (Gennevilliers); "Lyon" means Vénissieux.
 
