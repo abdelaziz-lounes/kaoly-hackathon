@@ -26,3 +26,6 @@ Thumbs.db
 
 # Dataset: kept out of git until the organisers confirm it may be published
 data/
+
+# Organisers' data room (its own git clone; update with: git -C data-room pull)
+data-room/
