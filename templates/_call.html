@@ -1,0 +1,119 @@
+<script>
+// Phone call in the browser: the bot asks 3 questions out loud, the browser transcribes the answers,
+// the person checks the transcript, then it goes through the same /api/triage as an email.
+// Uses the browser's own speech (Chrome, Edge). Without a microphone or speech support, the answers are typed.
+// Monday, the same flow plugs into Brévane's Aircall line; nothing here is sent anywhere else.
+const QUESTIONS = [
+  "Bonjour, service après-vente Brévane Froid et Cuisine. Quel est le nom de votre établissement ?",
+  "Merci. Quel appareil est en panne, et que se passe-t-il ?",
+  "C'est noté. Quel est votre nom ?",
+];
+const CLOSING = "Merci, votre demande est enregistrée. Un conseiller vous confirme le passage du technicien.";
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let call = null;  // the call in progress: {ended, recognition}
+
+function bubble(who, html) {
+  const li = document.createElement("li");
+  li.className = `bubble ${who}`;
+  li.innerHTML = html;
+  result.querySelector(".call-log").append(li);
+  li.scrollIntoView({block: "nearest"});
+  return li;
+}
+
+// Says one line out loud and waits until it is spoken (or a timeout, as some browsers never fire "end").
+function speak(text) {
+  bubble("bot", esc(text));
+  if (!window.speechSynthesis) return Promise.resolve();
+  return new Promise(done => {
+    const line = new SpeechSynthesisUtterance(text);
+    line.lang = "fr-FR";
+    line.voice = speechSynthesis.getVoices().find(v => v.lang.startsWith("fr")) || null;
+    line.onend = line.onerror = done;
+    setTimeout(done, 1500 + text.length * 70);
+    speechSynthesis.speak(line);
+  });
+}
+
+// Waits for one answer: transcribed live from the microphone, or typed. The person can always correct it.
+function listen() {
+  const li = bubble("client", `<input aria-label="Réponse du client" placeholder="${Recognition ? "Parlez… ou tapez la réponse" : "Tapez la réponse du client"}">
+    <button class="outline">OK</button>`);
+  const input = li.querySelector("input"), ok = li.querySelector("button");
+  return new Promise(resolve => {
+    const finish = () => {
+      if (!input.value.trim()) return input.focus();
+      call.recognition?.abort();
+      li.innerHTML = esc(input.value.trim());
+      resolve(input.value.trim());
+    };
+    ok.onclick = finish;
+    input.onkeydown = e => { if (e.key === "Enter") finish(); };
+    input.focus();
+    if (!Recognition) return;
+    const rec = call.recognition = new Recognition();
+    rec.lang = "fr-FR";
+    rec.interimResults = true;
+    rec.onresult = e => {
+      input.value = [...e.results].map(r => r[0].transcript).join(" ");
+      if (e.results[e.results.length - 1].isFinal) finish();
+    };
+    rec.onerror = () => { input.placeholder = "Micro indisponible : tapez la réponse"; };
+    rec.start();
+  });
+}
+
+async function startCall() {
+  document.querySelectorAll(".mail.selected").forEach(m => m.classList.remove("selected"));
+  if (call) stopCall();  // a new call ends the previous one
+  const me = call = {ended: false};  // this call's own flag, so an old loop never writes into a new call
+  result.innerHTML = `<article class="call fade-in">
+    <div class="ai-head"><p class="ai-label">📞 Appel en cours · SAV Brévane</p>
+      <button id="hangup" class="secondary">Raccrocher</button></div>
+    <ol class="call-log"></ol></article>`;
+  if (window.innerWidth < 900) result.scrollIntoView({behavior: "smooth"});
+  document.getElementById("hangup").onclick = hangUp;
+
+  const answers = [];
+  for (const question of QUESTIONS) {
+    await speak(question);
+    if (me.ended) return;
+    answers.push(await listen());
+    if (me.ended) return;
+  }
+  await speak(CLOSING);
+  if (!me.ended) showTranscript(answers);
+}
+
+// Silences the call: no more speech, no more listening. Also used when an email is opened mid-call.
+function stopCall() {
+  if (!call) return;
+  call.ended = true;
+  call.recognition?.abort();
+  window.speechSynthesis?.cancel();
+}
+
+function hangUp() {
+  stopCall();
+  result.innerHTML = `<div class="placeholder"><h2>Appel terminé.</h2><p class="muted">Aucune demande enregistrée.</p></div>`;
+}
+
+// Human check before the AI: the person reads the transcript, fixes a misheard word, then sends it.
+function showTranscript([place, problem, name]) {
+  const head = result.querySelector(".ai-head");
+  head.innerHTML = `<p class="ai-label">📞 Appel terminé · transcription à vérifier</p>`;
+  const form = document.createElement("form");
+  form.className = "call-check";
+  form.innerHTML = `<label>Transcription de l'appel
+      <textarea name="body" rows="4">Appel téléphonique au SAV.\nÉtablissement : ${esc(place)}\nPanne : ${esc(problem)}\nNom : ${esc(name)}</textarea></label>
+    <button type="submit">Préparer la demande avec l'IA</button>`;
+  result.querySelector("article").append(form);
+  form.onsubmit = e => {
+    e.preventDefault();
+    triage({from: "", subject: `Appel téléphonique : ${place}`, body: form.body.value});
+  };
+}
+
+document.getElementById("call-btn").onclick = startCall;
+document.querySelectorAll(".mail").forEach(li => li.addEventListener("click", stopCall));
+</script>

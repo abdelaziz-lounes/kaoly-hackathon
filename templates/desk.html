@@ -15,6 +15,7 @@
       <div class="seg" data-filter="status">
         <button class="on" data-value="all">Tout</button><button data-value="todo">À traiter</button><button data-value="done">Validées</button>
       </div>
+      <button id="call-btn" class="call-btn">📞 Appeler le SAV <small>(démo vocale)</small></button>
       <details id="paste-box">
         <summary>Coller un e-mail reçu</summary>
         <form id="paste">
@@ -190,7 +191,7 @@ function renderCard(d, seconds) {
     <header>
       <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
       <strong title="${esc(d.fault?.code)}">${esc(d.fault?.label)}</strong>
-      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)} · ${when(d.email.date)}</p>
+      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from || "appel téléphonique")} · ${when(d.email.date)}</p>
       <blockquote class="client-msg">${esc(d.email.body.trim().replace(/\n{2,}/g, "\n"))}</blockquote>
     </header>
     ${decision(d)}
@@ -291,4 +292,5 @@ document.getElementById("paste").onsubmit = e => {
 };
 showInboxMarks();
 </script>
+{% include "_call.html" %}
 {% endblock %}

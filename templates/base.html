@@ -203,6 +203,16 @@
     article.card h3 { font-family: "Inter", sans-serif; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); margin-bottom: .4rem; }
     /* Card: the client's own words, the decision line, part availability, and an action bar that stays in view. */
     article.card .ai-head { flex-wrap: wrap; gap: .4rem; }
+    /* Desk: the in-browser phone call (templates/_call.html). */
+    .call-btn { width: 100%; margin: .2rem 0 .5rem; padding: .5rem; font-size: .9rem; }
+    .call-btn small { opacity: .75; font-weight: 400; }
+    .call-log { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .6rem; }
+    .bubble { list-style: none; max-width: 85%; padding: .6rem .9rem; border-radius: 1rem; margin: 0; animation: rise .3s var(--ease) both; }
+    .bubble.bot { background: rgba(20, 20, 20, .05); border-bottom-left-radius: .25rem; }
+    .bubble.client { justify-self: end; background: var(--red-bg); border-bottom-right-radius: .25rem; display: flex; gap: .5rem; align-items: center; }
+    .bubble.client input { margin: 0; min-width: 14rem; padding-block: .35rem; }
+    .bubble.client button { width: auto; margin: 0; padding: .3rem .8rem; }
+    #hangup { width: auto; margin: 0; padding: .3rem .9rem; font-size: .85rem; }
     .client-msg { margin: .8rem 0 0; padding: .6rem .9rem; border-left: 3px solid var(--line); background: rgba(20, 20, 20, .03);
       font-size: .92rem; white-space: pre-line; color: var(--ink); }
     .decision { display: flex; gap: .9rem; align-items: center; padding: .9rem 1.1rem; margin-bottom: 1.4rem; border-radius: .6rem; line-height: 1.45; }
