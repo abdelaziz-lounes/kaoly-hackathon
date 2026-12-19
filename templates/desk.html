@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% macro n(x) %}{{ "{:,}".format(x).replace(",", " ") }}{% endmacro %}
+{% block content %}
+<hgroup>
+  <h1>Bureau SAV</h1>
+  <p>Chaque demande de dépannage : le bon client, la bonne machine, la bonne pièce, le bon technicien.</p>
+</hgroup>
+
+<div class="kpis">
+  <div><strong>{{ n(summary.inbox) }}</strong><span class="muted">demandes clients (sav@, 16–30 nov.)</span></div>
+  <div><strong>{{ n(summary.waiting) }}</strong><span class="muted">interventions bloquées sur une pièce (1–5 déc.)</span></div>
+  <div><strong>{{ n(summary.customers) }}</strong><span class="muted">clients Paris + Lyon</span></div>
+  <div><strong>{{ n(summary.machines) }}</strong><span class="muted">machines suivies</span></div>
+</div>
+
+<h2>Boîte de réception</h2>
+<div class="overflow-auto">
+<table class="striped">
+  <thead><tr><th>Reçu</th><th>Agence</th><th>De</th><th>Objet</th><th>Message</th></tr></thead>
+  <tbody>
+  {% for e in inbox %}
+    <tr>
+      <td>{{ e.date[8:10] }}/{{ e.date[5:7] }} {{ e.date[11:16] }}</td>
+      <td>{{ "Lyon" if e.boite.startswith("sav-lyon") else "Paris" }}</td>
+      <td class="muted">{{ e.de }}</td>
+      <td>{{ e.objet }}</td>
+      <td class="preview">{{ e.corps | trim }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

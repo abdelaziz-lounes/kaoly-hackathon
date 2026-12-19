@@ -1,0 +1,6 @@
+# Only the app, its templates and brain/brain.json are needed live.
+data/
+data-room/
+docs/
+scripts/
+.venv/

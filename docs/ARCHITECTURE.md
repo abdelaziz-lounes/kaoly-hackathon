@@ -54,7 +54,7 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 | `ai.py` | The 2 Claude calls: `read_email()` and `draft_reply()` | A |
 | `app.py` | FastAPI routes: `GET /`, `GET /board`, `POST /api/triage`, `POST /api/approve` | B |
 | `templates/` | `base.html`, `desk.html`, `board.html`: Jinja pages, Pico.css from a CDN | B |
-| `requirements.txt` | `fastapi`, `jinja2`, `anthropic`. No pandas when the app runs, so it starts faster | B |
+| `requirements.txt` | `fastapi`, `jinja2`, `anthropic`, plus `uvicorn` to run it locally. No pandas when the app runs, so it starts faster | B |
 | `vercel.json` | Lets a request run up to 60 s (`maxDuration`) | B |
 
 ## What the brain holds (`brain/brain.json`)
