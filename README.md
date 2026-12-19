@@ -32,14 +32,14 @@ The evidence:
 
 Two screens that do the searching the refused hires would have done. Claude does the two language steps; everything else is a lookup in Brévane's own data that you can check by hand.
 
-1. **The AI desk** (`Bureau SAV`, `/`). Click one of the 158 real emails sent to `sav@` (Paris) and `sav-lyon@` (Lyon) in the last two weeks of November, or paste your own. In 5–10 seconds you get one card:
+1. **The AI desk** (`Demandes clients`, `/`). Click one of the 158 real emails sent to `sav@` (Paris) and `sav-lyon@` (Lyon) in the last two weeks of November, or paste your own. In 5–10 seconds you get one card:
    - the customer, even when 9 customers share the sender's address;
    - the machine, and what its contract pays for;
    - the urgency;
    - the 3 spare parts most often fitted for that fault on that brand, and where each one is today: a technician's van, the warehouse, a transfer, or "à commander";
    - the technician and the day;
    - a French reply, ready to edit.
-2. **The Monday board** (`Planning du lundi`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
+2. **The Monday board** (`Pièces en attente`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
 3. **The sales box, "Pendant que vous y êtes"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
 4. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
@@ -52,7 +52,7 @@ Two screens that do the searching the refused hires would have done. Claude does
 | **Same sender, other city.** Click **23/11 20:55 · Lyon** *"flaque devant la table froide"* | Same address as the demo email, but written to `sav-lyon@`: the desk finds the Lyon site (Restaurant d'entreprise Parc Tertiaire Bis 68, Lyon 2e) and the exact cold table of the real job. |
 | **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approuver** stays off until you do. |
 | **Your own email.** Open **Coller un e-mail reçu** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a French message says what to add, with a **Réessayer** button. |
-| Open **Planning du lundi** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
+| Open **Pièces en attente** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
 
 **Tested on 10 more real emails** (5 Paris, 5 Lyon), each compared with the job the dataset opened from that email ([issue #9](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/9)):
 
