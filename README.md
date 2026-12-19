@@ -25,7 +25,7 @@ The evidence:
 - **1 repair visit in 5 is a second trip** (20.5% Paris, 20.9% Lyon). **72%** of the Paris second trips we can trace back happened because a spare part had to be ordered (`interventions/interventions_idf.csv`, `interventions/interventions_lyon.csv`).
 - **About 9,600 technician-hours a year go into second trips**, the time of about **6 of the 62 technicians**. Meanwhile 10 technical staff left in 24 months and can no longer be replaced (`interventions/*.csv`, `rh/salaries.csv`).
 - **The van kit dates from 2019:** it holds only 9 of the 40 most-used parts, and 27% of its slots are empty (`stock/stock_vehicules.csv`, `interventions/pieces_utilisees.csv`).
-- **This week (1–5 Dec): 43 jobs are stuck "waiting for a part"**, yet for **26** of them the part is already in a warehouse or a colleague's van (`interventions/interventions_planifiees.csv`, `stock/stock_magasins.csv`, `stock/stock_vehicules.csv`).
+- **This week (1–5 Dec): 43 jobs are stuck "waiting for a part"**, yet for **21** of them the part is already in their own warehouse or in the van of a colleague from the same agency who works that day (`interventions/interventions_planifiees.csv`, `stock/stock_magasins.csv`, `stock/stock_vehicules.csv`).
 - **Sales nobody makes:** 3,321 out-of-contract machines are due a legally required leak check. That is about €476k never offered; *"We never offer it to them"*, says the QHSE manager (`parc/parc_equipements.csv`, `documents/memo_fluides_frigorigenes_2026.md`, `entretiens/14_responsable_qhse.md`).
 
 ## What we built
@@ -48,7 +48,7 @@ The evidence:
 | | Before (measured in the dataset) | After |
 |---|---|---|
 | One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | The agent reviews a pre-filled request and approves it. [Time it in the demo] |
-| Jobs blocked on a spare part this week | 43 waiting for a delivery | 26 unblocked today from stock Brévane already owns |
+| Jobs blocked on a spare part this week | 43 waiting for a delivery | 21 unblocked today from stock Brévane already owns |
 | Second trips caused by a missing part | About 4,000 a year (72% of about 5,600) | Estimate: a third fewer frees about 1,340 visits a year, **about €290k/yr of billable capacity** at the €219 average breakdown invoice, with no hiring |
 | Leak checks offered to out-of-contract machines | 0 of 3,321 (about €476k) | Offered while the technician is on site (18 of this week's 190 jobs) |
 

@@ -62,7 +62,7 @@ Working notes for the team and for Claude: the rules, the scoring, the deadlines
      - the contract on that machine (`parc` is authoritative).
 
      It then suggests the top-3 spare parts, picks the technician whose van holds them (or "order now"), and drafts the French reply. A human approves.
-  2. **Monday board.** The 43 jobs blocked on a part on 1–5 Dec; 26 can be unblocked today from a warehouse or a colleague's van. One click per hand-off.
+  2. **Monday board.** The 43 jobs blocked on a part on 1–5 Dec; 21 can be unblocked today from their own warehouse (15) or the van of a colleague from the same agency who works that day (6). One click per hand-off.
   3. **Sales box** (stretch, only once 1 and 2 work, around 14:00): leak check due, no contract, R404A replacement, renewal due. A salesperson approves.
 - **Figures and demo script:** `DATA_MAP.md` §5 (worked example: email of 26 Nov to `CLI-15670`, Glacéo display case `EQ-170358`). Part suggestions are right in the top 3 55% of the time on held-out data, so the UI shows them as suggestions and a human decides.
 - **Stack:** *decided at 12:15*. Full design in `docs/ARCHITECTURE.md`. In short:
