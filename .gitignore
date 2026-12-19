@@ -24,5 +24,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Dataset: uncomment if the organisers say it must not be published
-# data/
+# Dataset: kept out of git until the organisers confirm it may be published
+data/
