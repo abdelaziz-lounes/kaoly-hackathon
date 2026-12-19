@@ -20,6 +20,16 @@
     article.error { border-left: 4px solid #c62828; }
     ol.parts li { margin-bottom: .5rem; }
     article.card h3 { font-size: 1.1rem; margin-bottom: .5rem; }
+    nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+    .headline strong { font-size: 2rem; color: #2e7d32; }
+    .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+    .chips button { width: auto; padding: .3rem .8rem; font-size: .875rem; margin: 0; }
+    article.job { display: grid; grid-template-columns: 11rem 1fr 18rem; gap: .5rem 1rem; align-items: center; padding: .8rem 1rem; margin-bottom: .6rem; }
+    article.job .fix button { margin: .4rem 0 0; padding: .3rem .8rem; font-size: .875rem; width: 100%; }
+    .fix.warehouse, .fix.van { color: #2e7d32; font-weight: 600; }
+    .fix.transfer { color: #b45309; font-weight: 600; }
+    .fix.order { color: var(--pico-muted-color); }
+    @media (max-width: 768px) { article.job { grid-template-columns: 1fr; } }
     td.preview { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   </style>
 </head>
@@ -27,7 +37,10 @@
   <header class="container">
     <nav>
       <ul><li><strong>Brévane Froid & Cuisine</strong></li></ul>
-      <ul><li><a href="/">Bureau SAV</a></li></ul>
+      <ul>
+        <li><a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Bureau SAV</a></li>
+        <li><a href="/board" {% if request.url.path == "/board" %}aria-current="page"{% endif %}>Planning du lundi</a></li>
+      </ul>
     </nav>
   </header>
   <main class="container">
