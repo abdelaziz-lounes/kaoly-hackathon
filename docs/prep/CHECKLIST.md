@@ -43,17 +43,16 @@ Laptop + charger · power strip (sockets run out) · phone with data (hotspot = 
 | 10:00 | **Data unlocks**, the 7 hours start | Data reconnaissance (`KICKOFF.md` §2). Create the public repo with the contents of `repo-files/` (`KICKOFF.md` §5). |
 | 10:45 | | **Problem chosen** (`KICKOFF.md` §3). No changing your mind after this. |
 | 11:30 | | **Something deployed at the real URL**, even if empty. The deploy pipeline is proven. |
-| 13:00 | | Core flow works end to end **on the event dataset**. |
-| 15:00 | | **Feature freeze.** Only fixes and polish from now on. |
-| 15:30 | | README complete, workflow diagram in it. |
-| 16:00 | | Demo video recorded, link in the README. |
-| **16:30** | | **Submit on BuilderBase.** That leaves a 30-minute buffer. |
+| 13:45 | | Core flow works end to end **on the event dataset** (moved from 13:00). |
+| 14:45 | | **Feature freeze.** Only fixes and polish from now on. |
+| 15:20 | | README complete, workflow diagram in it. Demo video recorded, link in the README. |
+| **15:50** | | **Submit on BuilderBase.** We must be finished before 16:00. |
 | 17:00 | **Submissions freeze** | |
 | 17:10 | Round 1: judges review demos, verify code | Rehearse the pitch (`PITCH.md`). Be ready to explain any line of code. |
 | 19:00 | Stage finals: top 8–10 teams, 3 min demo + 2 min Q&A | |
 | 21:00 | Winners, drinks | |
 
-## 5. Submission checklist (before 16:30)
+## 5. Submission checklist (before 15:50)
 
 - [ ] Live URL opens in a **private window**, on another network (phone hotspot), and on a phone.
 - [ ] The live app runs on the **event dataset**, not on mock data.

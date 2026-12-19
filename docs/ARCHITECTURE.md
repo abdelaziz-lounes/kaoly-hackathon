@@ -133,18 +133,23 @@ uvicorn app:app --reload
 
 Fallback: `npx vercel --prod`.
 
-## Timeline (A = data + AI, B = pages + deploy)
+## Timeline (finished before 16:00)
 
 Tasks, owners and status: [GitHub Issues](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues). A = `abdelaziz-lounes`, B = `AnassamzilUE`.
 
+The order and the "blocked by" links live in the pinned issue [#17](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/17). Critical path: #6 → #7 → #10 → #14 → #15.
+
 | Time | A | B |
 |---|---|---|
-| 12:45–13:15 | `load.py`, customers and machines in the brain | `app.py` skeleton that shows real counts from the brain, **live on Vercel** |
-| 13:15–14:00 | Rest of the brain + check figures | Desk page: inbox list, paste box, result card, Approve |
-| 14:00–14:45 | `ai.py` + `/api/triage`: **the 26 Nov email works live** | Board page (lookups only, one click per hand-off) |
-| 14:45–15:00 | Test 10 more emails (5 Paris, 5 Lyon) | Sales list on the board (stretch) |
-| 15:00–16:00 | Diagrams (how the product works, how we built it with AI), clean up the code | README, demo video |
-| 16:00–16:30 | Checks before submitting | Submit on BuilderBase |
+| 12:45–13:05 | Import on Vercel, URL in the README (#4) | — |
+| 13:05–13:40 | `ai.py` (#6), then `/api/triage` + `/api/approve` (#7) | Desk page result card on the agreed JSON shape (#10) |
+| 13:40–13:45 | **The 26 Nov email works live** | Wire the card to `/api/triage` |
+| 13:45–14:30 | Test 5 Paris + 5 Lyon emails, fix the misses (#9) | Board page (#11) |
+| 14:30–14:45 | Fixes | Sales box on the board, only if the board is done (#12) |
+| 14:45 | **Feature freeze** | |
+| 14:45–15:20 | README + 2 Mermaid diagrams (#13) | Demo video under 2 minutes (#14) |
+| 15:20–15:50 | Checks: private window, phone, `check_submission.py` (#15) | Submit on BuilderBase (#15) |
+| 15:50–16:00 | Buffer | Buffer |
 
 ## Checks
 
