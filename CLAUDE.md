@@ -43,9 +43,8 @@ Working notes for the team and for Claude: the rules, the scoring, the deadlines
 | 10:45 | Problem chosen (see `docs/prep/KICKOFF.md`) |
 | 11:30 | Something live at the deployed URL |
 | 13:45 | The 26 Nov email works live, end to end, on the event dataset |
-| 14:45 | Feature freeze: fixes and polish only |
-| 15:20 | README + diagrams + demo video done |
-| 15:50 | Submitted on BuilderBase. **We must be finished before 16:00** (official close is 17:30) |
+| 16:00 | Feature freeze: fixes and polish only. Record the demo video (moved from 14:45 at 14:55: the video can wait until 16:00) |
+| 17:00 | Video link in the README, submitted on BuilderBase (official close is 17:30) |
 
 Order, owners and dependencies: pinned issue [#17](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/17).
 
@@ -74,5 +73,5 @@ Order, owners and dependencies: pinned issue [#17](https://github.com/abdelaziz-
   - everything else is plain, deterministic lookups.
 - **Where the dataset lives in the repo:** `data/`, git-ignored for now. The organisers' public repo ships `data/`, so committing it is very likely allowed: confirm on WhatsApp. The app ships only the pre-built brain, not the 48 MB of raw files.
 - **Run locally and deploy:** see `docs/ARCHITECTURE.md` ("Run locally", "Deploy"). Vercel imports the GitHub repo; every push to `main` goes live.
-- **Deadline:** the official submission closes at **17:30** (`data-room/docs/04`). We must be finished before **16:00** (submitted by 15:50).
+- **Deadline:** the official submission closes at **17:30** (`data-room/docs/04`). At 14:55 we moved the feature freeze and the video to **16:00**; we submit before the 17:30 close.
 - **Out of scope today:** collections and cash; Lyon voice capture; quote drafting; van-kit redesign; really sending emails or WhatsApp messages (we draft, a human approves).

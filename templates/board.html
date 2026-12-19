@@ -78,7 +78,7 @@
       <li data-id="{{ o.id }}">
         <span>
           {{ o.job.date[8:10] }}/{{ o.job.date[5:7] }} · <strong>{{ o.job.customer_name }}</strong>
-          <span class="muted">· {{ o.job.machine_label }} <span class="code">{{ o.job.machine }}</span></span><br>
+          <span class="muted" title="{{ o.job.machine }}">· {{ o.job.machine_label }}</span><br>
           {%- if kind == "leak_check" %} Contrôle d'étanchéité dû, pas de contrat : <strong>{{ o.price }} €</strong>
           {%- elif kind == "contract" %} {{ o.breakdowns }} pannes en 24 mois, pas de contrat : proposer un contrat d'entretien
           {%- else %} Machine au R404A : proposer un devis de remplacement{% endif %}

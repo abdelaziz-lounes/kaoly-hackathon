@@ -83,7 +83,8 @@ the email does not let you choose between several machines of the same type and 
 - urgency: P1 = cold or cooking stopped, food or service at risk, or the customer says it is urgent; \
 P2 = working badly; P3 = minor, or a question.
 - customer_name: the customer's business name as the email gives it (empty if not given).
-- reason: one short sentence in French for the desk agent: why this customer and this machine.
+- reason: one short sentence in French for the desk agent: why this customer and this machine. Plain words only: \
+no ids or codes (no CLI-…, EQ-…, fault codes).
 
 Emails are short and messy (capitals, typos, "ventilo" = ventilateur, "CF" = chambre froide). Reminders \
 ("relance", "toujours personne") are about an earlier breakdown: read them the same way."""
