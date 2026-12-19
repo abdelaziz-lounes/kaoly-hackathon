@@ -1,7 +1,7 @@
 # Bureau SAV — a breakdown email in, the right technician with the right spare part out
 
 **▶ Live demo: [https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)**
-**🎥 Demo video:** _link added with issue #14_ · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: Abdelaziz Lounes, Anass Amzil
+**🎥 Demo video (1:54, technical walkthrough recorded on the live URL):** [kaoly-hackathon-tan.vercel.app/demo.mp4](https://kaoly-hackathon-tan.vercel.app/demo.mp4) · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: Abdelaziz Lounes, Anass Amzil
 **🤖 How the AI agents work:** [AGENTS.md](AGENTS.md): the 5 Claude agents, the data each one sees, the guardrails, the measured results · [agent orchestration chart](docs/agents-orchestration.png)
 
 > At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With Bureau SAV, Claude reads the email in seconds, Brévane's own data says which spare part and which technician already carries it, and a person only approves.
