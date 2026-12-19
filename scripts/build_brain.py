@@ -328,7 +328,7 @@ def print_checks(brain):
     waiting = [j for j in board if j["status"] == "en_attente_piece"]
     fixes = Counter(j["fix_today"]["kind"] for j in waiting)
     flags = Counter(f for j in board for f in j["sales_flags"])
-    demo_machines = brain["machines"].get("CLI-15670", [])
+    demo_machines = brain["machines"].get("CLI-12470", [])
     vans_with_probe = sorted(t for t, held in brain["vans"].items() if "SONDE-UNI-100" in held)
     print(f"customers {len(brain['customers'])}, machines {sum(map(len, brain['machines'].values()))}, "
           f"technicians {len(brain['technicians'])}, vans {len(brain['vans'])}")
@@ -336,12 +336,13 @@ def print_checks(brain):
     print(f"  fix today: {fixes['warehouse']} own warehouse + {fixes['van']} colleague's van "
           f"= {fixes['warehouse'] + fixes['van']}; {fixes['transfer']} other site's warehouse; {fixes['order']} to order")
     print(f"  sales flags: leak check {flags['leak_check']}, contract offer {flags['contract']}, R404A {flags['r404a']}")
-    print(f"CLI-15670: {len(demo_machines)} machines (expect 7), "
-          f"contracts {[m['contract'] for m in demo_machines if m['contract']]} (expect none)")
-    print(f"Glacéo display case frost (FROID-03): {brain['part_stats'].get('FROID-03|Glacéo|Vitrine réfrigérée', [])[:3]} "
-          f"(expect SONDE-UNI-100 x13 first)")
+    display_case = next((m for m in demo_machines if m["id"] == "EQ-133265"), {})
+    print(f"CLI-12470: {len(demo_machines)} machines (expect 11), "
+          f"EQ-133265 contract {display_case.get('contract')} (expect CT-IDF-0335)")
+    print(f"Polarys display case frost (FROID-03): {brain['part_stats'].get('FROID-03|Polarys|Vitrine réfrigérée', [])[:3]} "
+          f"(expect SONDE-UNI-100 x12, REGUL-POL-100 x9)")
     print(f"  SONDE-UNI-100 in E048's van: {'E048' in vans_with_probe}; "
-          f"REGUL-GLA-100 in warehouses: {brain['warehouses'].get('REGUL-GLA-100')} (expect Vénissieux only)")
+          f"REGUL-POL-100 in warehouses: {brain['warehouses'].get('REGUL-POL-100')} (expect 3 in Gennevilliers)")
     print(f"inbox {len(brain['inbox'])} emails, demo email M015198 present: "
           f"{any(e['id'] == 'M015198' for e in brain['inbox'])}")
     print(f"brain size {OUT.stat().st_size / 1e6:.1f} MB (expect < 10)")

@@ -52,7 +52,8 @@ Only two steps use AI. Everything else is a lookup a judge can check by hand. Th
 | `brain/brain.json` | Derived data only. Committed so Vercel has it; `data/` stays ignored | A |
 | `brain.py` | Loads the JSON once when the server starts, then answers lookups | A |
 | `ai.py` | The 2 Claude calls: `read_email()` and `draft_reply()` | A |
-| `app.py` | FastAPI routes: `GET /`, `GET /board`, `POST /api/triage`, `POST /api/approve` | B |
+| `triage.py` | One email, step by step: the 7 steps below, calling `brain.py` and `ai.py` | A |
+| `app.py` | FastAPI routes: `GET /` and `GET /board` (B); `POST /api/triage` and `POST /api/approve` (A) | A + B |
 | `templates/` | `base.html`, `desk.html`, `board.html`: Jinja pages, Pico.css from a CDN | B |
 | `requirements.txt` | `fastapi`, `jinja2`, `anthropic`, plus `uvicorn` to run it locally. No pandas when the app runs, so it starts faster | B |
 | `vercel.json` | Lets a request run up to 60 s (`maxDuration`) | B |
@@ -155,15 +156,15 @@ The order and the "blocked by" links live in the pinned issue [#17](https://gith
 
 `python scripts/build_brain.py` prints these figures. They must match `DATA_MAP.md`:
 - 190 planned jobs, 43 waiting for a part, 21 fixable today (15 own warehouse + 6 same-agency colleague's van working that day);
-- customer `CLI-15670` has 7 machines and no contract;
-- for frost on a Glacéo display case, past repairs used `SONDE-UNI-100` 13 times; it is in E048's van; `REGUL-GLA-100` is not stocked in Paris (2 in Vénissieux);
+- customer `CLI-12470` has 11 machines; its display case `EQ-133265` is under the active Confort contract `CT-IDF-0335`;
+- for frost on a Polarys display case, past repairs used `SONDE-UNI-100` 12 times (in E048's van) and `REGUL-POL-100` 9 times (3 in the Gennevilliers warehouse);
 - sales flags on this week's jobs: 19 on a machine due a leak check with no active contract, 75 for a customer with 6+ breakdowns (Paris + Lyon) and no active contract on that machine, 57 on R404A machines;
 - the brain is under 10 MB.
 
 On the live app, the 26 Nov email must give:
-- the display case `EQ-170358`, not the extractor hood;
-- `SONDE-UNI-100`, with Maxime Dupuis (E048);
-- `REGUL-GLA-100` marked "transfer from Vénissieux or order";
+- customer `CLI-12470` (the signature is its contact; 8 other customers share the address) and its display case `EQ-133265`;
+- `SONDE-UNI-100` in Maxime Dupuis's van (E048), visit on Friday 27 Nov;
+- `REGUL-POL-100` at the Gennevilliers warehouse; billing "Contrat Confort : … pièces facturées";
 - a French draft;
 - an Approve button that works.
 
