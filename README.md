@@ -80,8 +80,9 @@ Two screens that do the searching the refused hires would have done. Claude does
 Claude is called twice per email. Everything between the two calls is a plain lookup in Brévane's data.
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Data["1 · Brévane's own exports, joined once"]
+        direction LR
         D1["Paris CRM + Lyon EBP<br/>customers, machines, contracts"]
         D2["2 years of repairs<br/>and the parts fitted"]
         D3["Warehouse and van stock<br/>roster for 1–5 Dec"]
@@ -90,56 +91,64 @@ flowchart LR
         BB --> BR[("brain.json<br/>8 MB company brain")]
     end
 
-    subgraph Live["2 · One email, live on Vercel"]
-        E["Breakdown email<br/>clicked or pasted"] --> F["Customer candidates<br/>sender address, earlier emails, name<br/>lookup"]
-        F --> C1["Claude Opus 5.5 · read_email<br/>which customer and machine,<br/>fault, urgency, reason"]
-        C1 --> L["Lookups<br/>contract terms · top 3 spare parts<br/>van, warehouse or order · technician and day"]
+    subgraph Live["2 · One email, live: Claude twice, lookups in between"]
+        direction LR
+        E["Breakdown email<br/>clicked or pasted"] --> F["Lookup<br/>customer candidates from the<br/>address, earlier emails, the name"]
+        F --> C1["Claude Opus 5.5 · read_email<br/>customer, machine,<br/>fault, urgency, reason"]
+        C1 --> L["Lookups<br/>contract terms · top 3 spare parts ·<br/>van, warehouse or order · technician"]
         L --> C2["Claude Opus 5.5 · draft_reply<br/>French reply"]
     end
 
-    subgraph People["3 · A person decides"]
-        H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"}
-        H -->|"Approuver"| O["Request recorded<br/>nothing is sent by itself"]
-        M["Monday board + sales box<br/>21 of 43 blocked jobs go today<br/>151 offers"] --> H2{"Dispatcher / salesperson<br/>validates each hand-off or offer"}
+    subgraph Board["2b · Monday board and sales box: lookups only"]
+        direction LR
+        M1["43 jobs waiting for a part"] --> M2["21 go today<br/>15 own warehouse + 6 colleague's van"]
+        M3["190 planned visits"] --> M4["151 offers<br/>19 leak checks · 75 contracts · 57 R404A"]
     end
 
-    BR --> F
-    BR --> L
-    BR --> M
-    C2 --> H
+    subgraph People["3 · A person decides, nothing is sent by itself"]
+        direction LR
+        H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approuver"| O["Request recorded"]
+        H2{"Dispatcher / salesperson<br/>one click per hand-off or offer"} --> O2["Hand-off or offer recorded"]
+    end
+
+    Data --> Live
+    Data --> Board
+    Live --> People
+    Board --> People
 ```
 
 ### 2 · How we built it with AI
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Understand["1 · Understand"]
+        direction LR
         U1["Event dataset<br/>Paris + Lyon exports, 15 interviews"] --> U2["Claude Code · Opus 5.5<br/>reads the files and interviews,<br/>guided by the organisers' agent skills"]
         U2 --> U3["DATA_MAP.md<br/>5 problems measured in the data,<br/>scored on the judging rubric"]
     end
 
     subgraph Decide["2 · Decide: people"]
-        P1{"Team picks the problem<br/>and the stack"} --> P2["10 GitHub issues<br/>blocked-by links, milestones<br/>kept up to date by a GitHub Action"]
+        direction LR
+        P1{"Team picks the problem<br/>and the stack"} --> P2["10 GitHub issues with blocked-by links<br/>milestones kept up to date by a GitHub Action"]
     end
 
-    subgraph Build["3 · Build"]
-        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"]
-        B2["ai.py + triage.py<br/>2 Claude calls + lookups"]
+    subgraph Build["3 · Build: Claude Code + the team"]
+        direction LR
+        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>2 Claude calls + lookups"]
         B3["Pages<br/>desk, board, sales box"]
     end
 
     subgraph Verify["4 · Verify on real data"]
+        direction LR
         V1["11 inbox emails, real Claude,<br/>compared with the job the dataset<br/>opened from each email"] --> V2["Fix the misses<br/>right customer 9 of 11 → 11 of 11"]
     end
 
     subgraph Ship["5 · Ship"]
+        direction LR
         S1["One pull request per step<br/>merged to main"] --> S2["Deploy on Vercel<br/>check on the live URL<br/>+ check_submission.py"]
     end
 
-    U3 --> P1
-    P2 --> B1 --> B2 --> V1
-    P2 --> B3 --> S1
-    V2 --> S1
+    Understand --> Decide --> Build --> Verify --> Ship
 ```
 
 ## Architecture
