@@ -1,9 +1,9 @@
-# [Product name] — [one line: what it does, for whom]
+# Bureau SAV — a breakdown email in, the right technician with the right spare part out
 
 **▶ Live demo: [https://kaoly-hackathon-tan.vercel.app](https://kaoly-hackathon-tan.vercel.app)**
-**🎥 Demo video: [link](https://...)** · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: [Name 1], [Name 2]
+**🎥 Demo video:** _link added with issue #14_ · Kaoly Hackathon, Paris, 19 Dec 2026 · Team: Abdelaziz Lounes, Anass Amzil
 
-> At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With [Product name], the email is read and answered in seconds, the technician who already carries the part is sent, and a person only approves.
+> At Brévane Froid & Cuisine, a breakdown email waits for someone to find the customer, the machine and the contract. Then the technician often arrives without the spare part: 1 repair visit in 5 is a second trip. With Bureau SAV, Claude reads the email in seconds, Brévane's own data says which spare part and which technician already carries it, and a person only approves.
 
 ---
 
@@ -30,74 +30,161 @@ The evidence:
 
 ## What we built
 
-[What the product does, in 3 to 5 bullets. Describe the work it takes off people's hands, not the tech.]
+Two screens that do the searching the refused hires would have done. Claude does the two language steps; everything else is a lookup in Brévane's own data that you can check by hand.
 
-1. [Step one]
-2. [Step two]
-3. [Human checkpoint: where a person validates, and why]
+1. **The AI desk** (`Bureau SAV`, `/`). Click one of the 158 real emails sent to `sav@` (Paris) and `sav-lyon@` (Lyon) in the last two weeks of November, or paste your own. In 5–10 seconds you get one card:
+   - the customer, even when 9 customers share the sender's address;
+   - the machine, and what its contract pays for;
+   - the urgency;
+   - the 3 spare parts most often fitted for that fault on that brand, and where each one is today: a technician's van, the warehouse, a transfer, or "à commander";
+   - the technician and the day;
+   - a French reply, ready to edit.
+2. **The Monday board** (`Planning du lundi`, `/board`). The 43 jobs of 1–5 Dec stuck "waiting for a part". For **21** of them the part is already in Brévane's hands today: 15 in the job's own warehouse, 6 in the van of a colleague from the same agency who works that day. 7 more can come from the other site's warehouse; 15 must be ordered. One button per hand-off.
+3. **The sales box, "Pendant que vous y êtes"** (on the board). **151 offers** on this week's 190 planned visits: 19 legally required leak checks due on machines with no contract, 75 contract offers to customers with 6 or more breakdowns and no contract, 57 replacements of R404A machines (a refrigerant being phased out).
+4. **A person decides, every time.** Nothing is sent by itself. The desk agent checks the card, picks the machine when the email doesn't say which, edits the reply and clicks **Approuver**. The dispatcher validates each hand-off and a salesperson each offer. Why: on past repairs the right part is in our top 3 suggestions 55% of the time, and some emails can't tell two machines apart. The tool removes the searching; the person keeps the decision.
 
 ## Try it on the event dataset
 
-| Try this | What you should see |
+| Try this on the live URL | What you should see |
 |---|---|
-| [Action 1 on the live URL] | [Expected result] |
-| [Action 2] | [Expected result] |
+| **The demo email.** In the inbox, click **26/11 20:45 · Paris** *"GLACE SUR LE VENTILO DE LA VITRINE RÉFRIGÉRÉE … Thomas Nicolas"* | In 5–10 s: **Restaurant d'entreprise Parc Tertiaire**, found by the signature among the 9 customers who share the sender's address. Its Polarys display case. Confort contract: travel and labour included, parts billed. Urgency P1. First spare part: the NTC temperature probe, **in Maxime Dupuis's van**, visit on Friday 27 Nov; then the Polarys controller, at the Gennevilliers warehouse. A French reply. *In the dataset, the real technician changed exactly that probe, on 30 Nov: 3 days later.* |
+| Click **Approuver** on that card, then reload the page | "Enregistré (démo) — rien n'est envoyé". The mark stays after reloading. Nothing is sent. |
+| **Same sender, other city.** Click **23/11 20:55 · Lyon** *"flaque devant la table froide"* | Same address as the demo email, but written to `sav-lyon@`: the desk finds the Lyon site (Restaurant d'entreprise Parc Tertiaire Bis 68, Lyon 2e) and the exact cold table of the real job. |
+| **An email that doesn't say which machine.** Click **28/11 08:36 · Lyon** *"machine a glacon en panne"* | Primeur Express Gare 6 has two ice machines (dining room and kitchen). The card asks you to choose; **Approuver** stays off until you do. |
+| **Your own email.** Open **Coller un e-mail reçu** and paste a breakdown email that names a restaurant from the data | The customer is found by name. With no name and an unknown sender, a French message says what to add, with a **Réessayer** button. |
+| Open **Planning du lundi** | 21 of the 43 blocked jobs can go today without ordering, each with where to take the part. Below: the 151 "while you're there" offers. |
+
+**Tested on 10 more real emails** (5 Paris, 5 Lyon), each compared with the job the dataset opened from that email ([issue #9](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues/9)):
+
+| | Result on the live URL |
+|---|---|
+| Right customer | **10 of 10** (11 of 11 with the demo email) |
+| Machine | 6 exactly the real job's machine · 1 defensible (the cold room whose unit is on the roof; the job says the unit) · 3 Lyon emails where the customer has 2 to 6 machines of that type, so the card asks the person |
+| Time | 5 to 10 s per email |
 
 ## Business impact
 
 | | Before (measured in the dataset) | After |
 |---|---|---|
-| One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | The agent reviews a pre-filled request and approves it. [Time it in the demo] |
+| One service request at the desk | About 4 min to create, plus 1–2 min to check the contract, 40 times a day per agent (interview `05`) | Claude fills the card in 5–10 s (measured live on 11 emails). The agent checks it and clicks **Approuver**. |
 | Jobs blocked on a spare part this week | 43 waiting for a delivery | 21 unblocked today from stock Brévane already owns |
 | Second trips caused by a missing part | About 4,000 a year (72% of about 5,600) | Estimate: a third fewer frees about 1,340 visits a year, **about €290k/yr of billable capacity** at the €219 average breakdown invoice, with no hiring |
-| Leak checks offered to out-of-contract machines | 0 of 3,321 (about €476k) | Offered while the technician is on site (18 of this week's 190 jobs) |
+| Leak checks offered to out-of-contract machines | 0 of 3,321 (about €476k) | Offered while the technician is on site (19 of this week's 190 jobs) |
 
 **Deployable on Monday:** it reads only exports Brévane already has (customers from Sellsy and EBP, the installed-base file, warehouse and van stock, visit history) plus the shared inbox. No new hardware, nothing above the €10k approval line, nobody to hire. It only drafts: a person approves every reply and every hand-off.
 
 ## AI workflow
 
-<!-- Keep it readable: research → data → models/agents → human validation → output. No raw prompt dumps. -->
+### 1 · How the product uses AI
+
+Claude is called twice per email. Everything between the two calls is a plain lookup in Brévane's data.
 
 ```mermaid
-%% Placeholders are written TODO. Keep labels in "double quotes":
-%% square brackets inside a label break the diagram.
-flowchart LR
-    subgraph Research["1 · Understand"]
-        A["Event dataset<br/>raw files"] --> B["Data reconnaissance<br/>file map, processes, volumes"]
+flowchart TB
+    subgraph Data["1 · Brévane's own exports, joined once"]
+        direction LR
+        D1["Paris CRM + Lyon EBP<br/>customers, machines, contracts"]
+        D2["2 years of repairs<br/>and the parts fitted"]
+        D3["Warehouse and van stock<br/>roster for 1–5 Dec"]
+        D4["Inbox<br/>sav@ and sav-lyon@"]
+        D1 & D2 & D3 & D4 --> BB["build_brain.py<br/>joins the files, checks the figures"]
+        BB --> BR[("brain.json<br/>8 MB company brain")]
     end
-    subgraph Build["2 · AI workflow"]
-        C["Ingest and normalize<br/>parse, clean, link records"] --> D{"Router<br/>which task?"}
-        D -->|"TODO case A"| E["Model / agent A<br/>TODO what it does"]
-        D -->|"TODO case B"| F["Model / agent B<br/>TODO what it does"]
+
+    subgraph Live["2 · One email, live: Claude twice, lookups in between"]
+        direction LR
+        E["Breakdown email<br/>clicked or pasted"] --> F["Lookup<br/>customer candidates from the<br/>address, earlier emails, the name"]
+        F --> C1["Claude Opus 5.5 · read_email<br/>customer, machine,<br/>fault, urgency, reason"]
+        C1 --> L["Lookups<br/>contract terms · top 3 spare parts ·<br/>van, warehouse or order · technician"]
+        L --> C2["Claude Opus 5.5 · draft_reply<br/>French reply"]
     end
-    subgraph Ops["3 · In the business"]
-        G{"Human validation<br/>above a threshold"} --> H["Output in the tool<br/>people already use"]
+
+    subgraph Board["2b · Monday board and sales box: lookups only"]
+        direction LR
+        M1["43 jobs waiting for a part"] --> M2["21 go today<br/>15 own warehouse + 6 colleague's van"]
+        M3["190 planned visits"] --> M4["151 offers<br/>19 leak checks · 75 contracts · 57 R404A"]
     end
-    B --> C
-    E --> G
-    F --> G
-    H -.->|"feedback"| C
+
+    subgraph People["3 · A person decides, nothing is sent by itself"]
+        direction LR
+        H{"Desk agent<br/>checks the card, picks the machine,<br/>edits the reply"} -->|"Approuver"| O["Request recorded"]
+        H2{"Dispatcher / salesperson<br/>one click per hand-off or offer"} --> O2["Hand-off or offer recorded"]
+    end
+
+    Data --> Live
+    Data --> Board
+    Live --> People
+    Board --> People
+```
+
+### 2 · How we built it with AI
+
+```mermaid
+flowchart TB
+    subgraph Understand["1 · Understand"]
+        direction LR
+        U1["Event dataset<br/>Paris + Lyon exports, 15 interviews"] --> U2["Claude Code · Opus 5.5<br/>reads the files and interviews,<br/>guided by the organisers' agent skills"]
+        U2 --> U3["DATA_MAP.md<br/>5 problems measured in the data,<br/>scored on the judging rubric"]
+    end
+
+    subgraph Decide["2 · Decide: people"]
+        direction LR
+        P1{"Team picks the problem<br/>and the stack"} --> P2["10 GitHub issues with blocked-by links<br/>milestones kept up to date by a GitHub Action"]
+    end
+
+    subgraph Build["3 · Build: Claude Code + the team"]
+        direction LR
+        B1["build_brain.py<br/>prints check figures:<br/>43 · 21 · 19 / 75 / 57"] --> B2["ai.py + triage.py<br/>2 Claude calls + lookups"]
+        B3["Pages<br/>desk, board, sales box"]
+    end
+
+    subgraph Verify["4 · Verify on real data"]
+        direction LR
+        V1["11 inbox emails, real Claude,<br/>compared with the job the dataset<br/>opened from each email"] --> V2["Fix the misses<br/>right customer 9 of 11 → 11 of 11"]
+    end
+
+    subgraph Ship["5 · Ship"]
+        direction LR
+        S1["One pull request per step<br/>merged to main"] --> S2["Deploy on Vercel<br/>check on the live URL<br/>+ check_submission.py"]
+    end
+
+    Understand --> Decide --> Build --> Verify --> Ship
 ```
 
 ## Architecture
 
-- **Frontend:** [ ]
-- **Backend:** [ ]
-- **AI:** [model(s), and why that model for that step]
-- **Data:** [how the dataset is loaded and stored]
-- **Hosting:** [Vercel / Railway / Render / Cloudflare]
+- **Frontend:** Jinja HTML pages with Pico.css and one small script per page, in French. Approvals and hand-offs are kept in the browser (localStorage); there is no database.
+- **Backend:** one Python FastAPI app. `app.py` has the routes; `triage.py` runs one email step by step; `brain.py` does the lookups.
+- **AI:** Claude Opus 5.5 (`claude-opus-5-5`) through the Anthropic Python SDK, in `ai.py`:
+  - `read_email` returns structured JSON (customer, machine, fault, urgency, reason). Medium effort, because picking the right machine among a customer's machines (11 for the demo customer) is where keyword matching fails.
+  - `draft_reply` writes the French reply. Low effort.
+  - Every call is logged, so a wrong answer can be traced in the Vercel logs.
+- **Data:** `scripts/build_brain.py` turns the event dataset (48 MB, Paris + Lyon) into `brain/brain.json` (8 MB, committed) and prints the check figures. The raw dataset stays out of git.
+- **Hosting:** Vercel (Python runtime). `ANTHROPIC_API_KEY` is a Vercel environment variable, never in the repo.
+
+The full design, with the reasons for each choice: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Known limits
+
+- When a customer has several machines of the same type and the email doesn't say which, Claude leaves the machine empty and the person picks it on the card.
+- When several sites share one address and nothing else tells them apart, Claude picks the one with the most past requests and says the desk must confirm.
+- Lyon jobs have no fault code in the data, so the fault on a Lyon email is Claude's reading only.
+- The right spare part is in our top 3 suggestions 55% of the time on past repairs (fault + brand + machine type). That is why they are shown as suggestions.
+- Demo only: nothing is sent, and approvals live in your browser, so another person does not see them.
 
 ## Run it locally (optional, the live URL is the reference)
 
 ```bash
 git clone https://github.com/abdelaziz-lounes/kaoly-hackathon
 cd kaoly-hackathon
-cp .env.example .env   # then add your keys
-[install command]
-[run command]
+cp .env.example .env               # then add your ANTHROPIC_API_KEY
+pip install -r requirements.txt
+uvicorn app:app --reload           # brain/brain.json is committed, no dataset needed
 ```
+
+To rebuild the brain, put the event dataset in `data/` and run `python scripts/build_brain.py`.
 
 ## Team
 
-- **[Name 1]**: [role] · [GitHub / LinkedIn]
-- **[Name 2]**: [role] · [GitHub / LinkedIn]
+- **Abdelaziz Lounes**: data research, the company brain, the two Claude calls and the API, deploy · [GitHub](https://github.com/abdelaziz-lounes)
+- **Anass Amzil**: the desk page, the Monday board, the sales box, the demo video · [GitHub](https://github.com/AnassamzilUE)
