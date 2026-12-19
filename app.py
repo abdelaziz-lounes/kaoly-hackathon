@@ -17,15 +17,8 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 @app.get("/")
 def desk(request: Request):
     return templates.TemplateResponse(
-        request, "desk.html",
-        {"summary": brain.summary(), "inbox": brain.inbox(), "fixable": len(fixable_today())},
+        request, "desk.html", {"inbox": brain.inbox()}
     )
-
-
-def fixable_today():
-    """Jobs waiting for a part that can go today: the part is in their warehouse or a colleague's van."""
-    return [j for j in brain.BRAIN["board"]
-            if j["status"] == "en_attente_piece" and j["fix_today"]["kind"] in ("warehouse", "van")]
 
 
 @app.get("/board")

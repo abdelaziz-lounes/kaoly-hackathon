@@ -27,18 +27,6 @@ SENDER_HISTORY = BRAIN["sender_history"]  # address -> {customer id: earlier req
 INBOX_BY_ID = {m["id"]: m for m in BRAIN["inbox"]}
 
 
-def summary():
-    """Headline counts for the home page, straight from the dataset."""
-    board = BRAIN["board"]
-    return {
-        "customers": len(BRAIN["customers"]),
-        "machines": sum(len(m) for m in BRAIN["machines"].values()),
-        "jobs": len(board),
-        "waiting": sum(1 for j in board if j["status"] == "en_attente_piece"),
-        "inbox": len(BRAIN["inbox"]),
-    }
-
-
 def inbox():
     return BRAIN["inbox"]
 
