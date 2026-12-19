@@ -71,7 +71,11 @@ refrigeration and kitchen equipment for restaurants in Paris and Lyon.
 
 A customer email arrives. You get the email and the customers it may come from, each with the machines we have \
 installed there. Decide:
-- customer_id: which candidate wrote. Use the signature, the place, the machine mentioned. "aucun" only if none fits.
+- customer_id: which candidate wrote. Use the business name in the subject or body, the signature (a candidate's \
+contact), the place, the machine mentioned. past_requests says how many earlier requests from this same address were \
+about that candidate: a hint, weaker than all of these, because one address can serve several sites. If several \
+candidates still fit, choose the one with the most past_requests and say in reason that the desk must confirm it. \
+"aucun" only if nothing points to any candidate.
 - machine_id: which of that customer's machines is broken. Match what the customer describes (a "vitrine", a "CF" = \
 chambre froide, a "machine à glaçons"...) to the machine type. Never pick a machine of another customer. "aucun" if \
 the email does not let you choose between several machines of the same type and you cannot tell.
@@ -86,7 +90,7 @@ Emails are short and messy (capitals, typos, "ventilo" = ventilateur, "CF" = cha
 
 
 def read_email(email, candidates, fault_codes):
-    """email: {from, subject, body}. candidates: [{id, name, city, contact, machines: [...]}].
+    """email: {from, subject, body}. candidates: [{id, name, city, contact, past_requests, machines: [...]}].
 
     Returns {customer_id, machine_id, fault_code, urgency, customer_name, reason}; ids are None when Claude
     could not choose. The schema only allows ids from the candidates, so Claude cannot invent one.

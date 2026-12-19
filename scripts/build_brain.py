@@ -289,6 +289,29 @@ def build_inbox():
     return sorted(inbox, key=lambda e: e["date"], reverse=True)
 
 
+def build_sender_history(idf_rows, lyon_rows):
+    """Address -> {customer id: number of earlier emails from it that opened a job for that customer}.
+
+    An email is linked to the job created at the same minute from an email (Paris "email", Lyon "MAIL").
+    Only emails before the inbox weeks count, so the desk never learns from the emails it is tested on.
+    """
+    jobs = defaultdict(list)
+    for r in idf_rows:
+        if r["canal"] == "email":
+            jobs[r["date_demande"]].append(r["client_ref"])
+    for r in lyon_rows:
+        if r["Canal"] == "MAIL":
+            d, hm = r["Date demande"].split()
+            day, month, year = d.split("/")
+            jobs[f"{year}-{month}-{day} {hm}"].append(r["Code client"])
+    history = defaultdict(Counter)
+    for e in iter_jsonl("messagerie/courriels.jsonl"):
+        linked = jobs.get(e["date"][:16].replace("T", " "), [])
+        if e["date"][:10] < INBOX_FROM and not e["de"].endswith("@brevane-fc.fr") and len(linked) == 1:
+            history[e["de"].strip().lower()][linked[0]] += 1
+    return {sender: dict(c.most_common()) for sender, c in history.items()}
+
+
 def main():
     idf_rows = load_csv("interventions/interventions_idf.csv")
     lyon_rows = load_csv("interventions/interventions_lyon.csv")
@@ -305,6 +328,7 @@ def main():
     brain = {
         "customers": customers,
         "email_index": email_index,
+        "sender_history": build_sender_history(idf_rows, lyon_rows),
         "machines": machines,
         "contracts": contracts,
         "technicians": technicians,
