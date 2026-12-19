@@ -130,6 +130,7 @@ async function tickPipeline(d) {
 async function triage(payload) {
   showPipeline();
   if (window.innerWidth < 900) result.scrollIntoView({behavior: "smooth"});  // phone: the card is below the list
+  const t0 = performance.now();
   try {
     const res = await fetch("/api/triage", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
@@ -138,8 +139,9 @@ async function triage(payload) {
     clearInterval(timer);
     if (!res.ok) throw new Error(data.detail || "Le service d'analyse ne répond pas.");
     current = data;
+    const seconds = (performance.now() - t0) / 1000;
     await tickPipeline(data);
-    renderCard(data);
+    renderCard(data, seconds);
     result.scrollTop = 0;  // the pane scrolls on its own: always open a new card at its top
   } catch (err) {
     clearInterval(timer);
@@ -148,34 +150,55 @@ async function triage(payload) {
   }
 }
 
-function renderCard(d) {
+// The decision the person approves, in one line: who goes, when, and whether the likeliest part is already at hand.
+function decision(d) {
+  const t = d.technician, top = d.parts[0], w = top?.where || {kind: "order"};
+  const who = t ? `<b>${esc(t.name)}</b> · ${day(t.day)}` : "<b>Technicien à planifier</b>";
+  const lines = {
+    van: w.tech_id === t?.id ? "La pièce la plus probable est déjà dans son camion : une seule visite."
+                             : `Pièce dans le camion de ${esc(w.tech_name)} : à récupérer avant la visite.`,
+    warehouse: `Pièce au magasin de ${esc(w.site)} : à prendre avant la visite.`,
+    transfer: `Pièce à faire venir de ${esc(w.site)} avant la visite.`,
+    order: "Pièce à commander avant la visite.",
+  };
+  const ok = w.kind === "van" || w.kind === "warehouse";
+  return `<div class="decision ${ok ? "ok" : "warn"}"><span class="decision-icon">${ok ? "✓" : "!"}</span>
+    <div>${who}<br>${lines[w.kind] || lines.order} <span class="muted">${esc(top?.label || "")}</span></div></div>`;
+}
+
+const when = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)} ${iso.slice(11, 16)}`;
+const secondsText = s => s.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+
+function renderCard(d, seconds) {
   const c = d.customer || {};
   const id = d.email.id || `collé-${d.email.from}-${d.email.subject}`;
   const done = approvedIds().includes(id);
   const options = d.machines.map(m =>
     `<option value="${esc(m.id)}" ${m.id === d.machine_id ? "selected" : ""}>${esc(m.type)} ${esc(m.brand)} ${esc(m.model)} · ${esc(m.place)}</option>`).join("");
   const parts = d.parts.map(p => `
-    <li><strong>${esc(p.label)}</strong> <span class="code">${esc(p.ref)}</span><br>
-      <span class="muted">utilisée dans ${p.uses} réparation${p.uses > 1 ? "s" : ""}${euros(p.price)} · </span>${whereText(p.where)}</li>`).join("");
-  const tech = d.technician
-    ? `${esc(d.technician.name)} <span class="muted">(${esc(d.technician.agency)})</span>, ${day(d.technician.day)}`
-    : "Aucun technicien n'a la pièce : à planifier après réception";
+    <li><strong title="${esc(p.ref)}">${esc(p.label)}</strong>
+      <span class="where ${esc(p.where?.kind || "order")}">${whereText(p.where)}</span><br>
+      <span class="muted">utilisée dans ${p.uses} réparation${p.uses > 1 ? "s" : ""}${euros(p.price)}</span></li>`).join("");
 
   result.innerHTML = `
   <article class="card fade-in">
-    <p class="ai-label">Demande préparée par l'IA · à valider</p>
+    <div class="ai-head">
+      <p class="ai-label">Demande préparée par l'IA · à valider</p>
+      <!-- Measured on this request; "by hand" is interview 05: about 4 min to create it, plus 1-2 min to check the contract. -->
+      ${seconds ? `<span class="timer">${secondsText(seconds)} s · ≈ 5 à 6 min à la main</span>` : ""}
+    </div>
     <header>
       <span class="badge ${esc(d.urgency)}">${esc(d.urgency)}</span>
       <strong title="${esc(d.fault?.code)}">${esc(d.fault?.label)}</strong>
-      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)}</p>
+      <p class="muted">« ${esc(d.email.subject)} » · ${esc(d.email.from)} · ${when(d.email.date)}</p>
+      <blockquote class="client-msg">${esc(d.email.body.trim().replace(/\n{2,}/g, "\n"))}</blockquote>
     </header>
+    ${decision(d)}
     <div class="grid">
       <div>
         <h3>Client</h3>
         <p><strong title="${esc(c.id)}">${esc(c.name)}</strong><br>
           <span class="muted">${esc(c.city)} · agence ${esc(c.agency)}</span></p>
-        <!-- Why this customer: Claude's one-line reason, right under the name, so a shared address reads as explained. -->
-        <p class="muted">${d.candidates > 1 ? `Adresse partagée par ${d.candidates} clients. ` : ""}${esc(d.reason)}</p>
         <label>Machine
           <select id="machine">
             ${d.machine_id ? "" : `<option value="" selected disabled>— choisir la machine —</option>`}${options}
@@ -186,8 +209,9 @@ function renderCard(d) {
         <h3>Contrat</h3>
         <p>${d.contract ? `${esc(d.contract.tier)} <span class="muted">(${esc(d.contract.status)})</span>` : "Sans contrat"}<br>
           <span class="muted">${esc(d.billing)}</span></p>
-        <h3>Technicien</h3>
-        <p>${tech}</p>
+        <!-- Claude's one-line reason for the customer and the machine, labelled as the AI's. -->
+        <h3>Pourquoi ce client et cette machine</h3>
+        <p class="why">${d.candidates > 1 ? `Adresse partagée par ${d.candidates} clients. ` : ""}${esc(d.reason)}</p>
       </div>
     </div>
     <h3>Pièces à prévoir <small class="muted">(suggestions tirées des réparations passées)</small></h3>
@@ -195,8 +219,9 @@ function renderCard(d) {
     <label>Réponse au client
       <textarea id="reply" rows="8">${esc(d.reply)}</textarea>
     </label>
-    <footer>
+    <footer class="actions">
       <button id="approve" class="${done ? "ok" : ""}" ${done || !d.machine_id ? "disabled" : ""}>${done ? "Enregistré (démo) — rien n'est envoyé" : "Approuver"}</button>
+      <span class="muted">Rien n'est envoyé sans votre validation.</span>
     </footer>
   </article>`;
 
