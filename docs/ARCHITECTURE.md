@@ -135,6 +135,8 @@ Fallback: `npx vercel --prod`.
 
 ## Timeline (A = data + AI, B = pages + deploy)
 
+Tasks, owners and status: [GitHub Issues](https://github.com/abdelaziz-lounes/kaoly-hackathon/issues). A = `abdelaziz-lounes`, B = `AnassamzilUE`.
+
 | Time | A | B |
 |---|---|---|
 | 12:45–13:15 | `load.py`, customers and machines in the brain | `app.py` skeleton that shows real counts from the brain, **live on Vercel** |
@@ -147,16 +149,16 @@ Fallback: `npx vercel --prod`.
 ## Checks
 
 `python scripts/build_brain.py` prints these figures. They must match `DATA_MAP.md`:
-- 190 planned jobs, 43 waiting for a part, 26 fixable today;
+- 190 planned jobs, 43 waiting for a part, 21 fixable today (15 own warehouse + 6 same-agency colleague's van working that day);
 - customer `CLI-15670` has 7 machines and no contract;
-- for frost on a Glacéo display case, past repairs used `SONDE-UNI-100` 13 times; it is in E048's van; `REGUL-GLA-100` is in stock nowhere;
-- sales flags on this week's jobs: 18 on a machine due a leak check with no contract, 54 for a customer with 6+ breakdowns and no contract on that machine, 57 on R404A machines;
+- for frost on a Glacéo display case, past repairs used `SONDE-UNI-100` 13 times; it is in E048's van; `REGUL-GLA-100` is not stocked in Paris (2 in Vénissieux);
+- sales flags on this week's jobs: 19 on a machine due a leak check with no active contract, 75 for a customer with 6+ breakdowns (Paris + Lyon) and no active contract on that machine, 57 on R404A machines;
 - the brain is under 10 MB.
 
 On the live app, the 26 Nov email must give:
 - the display case `EQ-170358`, not the extractor hood;
 - `SONDE-UNI-100`, with Maxime Dupuis (E048);
-- `REGUL-GLA-100` marked "order now";
+- `REGUL-GLA-100` marked "transfer from Vénissieux or order";
 - a French draft;
 - an Approve button that works.
 

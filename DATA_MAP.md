@@ -35,7 +35,7 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 - Paris return visits alone took **14,489 technician-hours over 24 months** (103 min each, travel included). That is about 4.5 full-time technicians every year. Adding Lyon: **about 5,600 returns a year, about 9,600 technician-hours, so about 6 of the 62 technicians** (assuming a Lyon return takes as long as a Paris one, 1,600 h per full-time technician), while the company is not allowed to hire.
 - **Capacity is shrinking:** 10 technical staff left in the 24 months (9 were hired). Under safeguard, leavers can no longer be replaced.
 - **The van kit is from 2019 and no longer fits the work:** only 9 of the 40 most-used parts are in it, it covers 34% of the part lines fitted (37% by quantity), and 27% of kit slots are empty in the vans (65.5% below target).
-- **Live week (1–5 Dec):** 43 jobs are blocked "waiting on a part" (37 Paris, 6 Lyon; 17 are P1). **For 15 of them the part is in their own site's warehouse (7 more only in the other site's), and for 18 it is in another technician's van: 26 can be unblocked today without ordering anything.**
+- **Live week (1–5 Dec):** 43 jobs are blocked "waiting on a part" (37 Paris, 6 Lyon; 17 are P1). **For 15 of them the part is in their own site's warehouse (7 more only in the other site's). For 6 more it is in the van of a colleague from the same agency who works that day: 21 can be unblocked today without ordering anything.** (A looser count gave 26: it also counted vans in the other city and technicians who are off that day.)
 - The parts are predictable: within a fault code, the most common part family covers 37–64% of repairs, and the machine's brand (from `parc`) gives the exact reference (e.g. `REGUL-KAL-100`).
 - **Tested on held-out data** (learned from Dec 2024–May 2026, scored on Jun–Nov 2026): fault code + brand + machine type puts the part actually fitted in the **top 3 suggestions 55% of the time** (58% when the machine is in `parc`), top 5 61%, top 1 33%. The customer's free-text symptom points to the right fault code 86% of the time. Good enough to suggest a part, not to decide alone.
 
@@ -126,10 +126,10 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
    - the contract on that machine (`parc` is the authoritative source).
 
    It then suggests the likely spare parts, picks the technician whose van holds them (or says "order now"), and drafts the French reply. A human approves.
-2. **Monday board.** The 43 jobs blocked on a part; 26 fixable today from a warehouse or a colleague's van. One click per hand-off.
+2. **Monday board.** The 43 jobs blocked on a part; 21 fixable today from their own warehouse or a same-agency colleague's van. One click per hand-off.
 3. **Sales box** (stretch, once 1 and 2 work). "While you're there": legal leak check due, no contract, R404A replacement, renewal due. A salesperson approves each send. On this week's 190 planned jobs:
-   - 18 are on a machine due a leak check with no contract;
-   - 54 are for a customer with 6+ breakdowns and no contract on that machine;
+   - 19 are on a machine due a leak check with no active contract;
+   - 75 are for a customer with 6+ breakdowns (Paris + Lyon) and no active contract on that machine;
    - 57 are on R404A machines.
 
 **Worked example (demo script):**
@@ -138,7 +138,7 @@ Join keys: customer `CLI-xxxxx` (Paris) ≠ `411LYxxxx` (Lyon), so match on SIRE
 - Machine: the right one is the Glacéo display case `EQ-170358`. A keyword match wrongly picks the extractor hood, which is why a language model is needed for this step.
 - Past repairs of frost faults on Glacéo display cases used:
   - temperature probe `SONDE-UNI-100` 13 times, in Maxime Dupuis's van (E048) and 31 in the Gennevilliers warehouse;
-  - Glacéo controller `REGUL-GLA-100` 4 times, in stock nowhere, so order it before the visit.
+  - Glacéo controller `REGUL-GLA-100` 4 times, none in Paris (2 in the Vénissieux warehouse), so transfer or order it before the visit.
 - Sales box:
   - the Glacéo walk-in freezer `EQ-170375` (R404A, 9.27 kg = 36 t CO₂e) legally needs a yearly leak check and has never had one: offer €145;
   - both refrigeration machines run on R404A: replacement candidates;
